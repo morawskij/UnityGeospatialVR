@@ -41,6 +41,8 @@ public class LayerControllerUI : MonoBehaviour
     public Color iconInactiveColour = new Color(0.55f, 0.55f, 0.55f);
     public Color textColour = Color.white;
 
+    public bool textureInfoChanged = false;
+
     private RectTransform panelRect;
     private RectTransform contentRect;
 
@@ -60,6 +62,20 @@ public class LayerControllerUI : MonoBehaviour
         this.oldTitleHeight = titleHeight;
         this.numberOfTextures = numberOfTextures;
         GenerateUI();
+    }
+
+    public bool ReportTextureInfoChanged()
+    {
+        if (textureInfoChanged)
+        {
+            textureInfoChanged = false;
+            return true;            
+        }
+        else
+        {
+            return false;
+        }
+
     }
 
     public void OnValidate ()
@@ -434,7 +450,11 @@ public class LayerControllerUI : MonoBehaviour
                 visibilityToggles[textureIndex]
             );
 
-            OnVisibilityChanged(textureIndex);
+            textureInfoChanged = true;
+
+            Debug.Log("yes we are here");
+
+            //OnVisibilityChanged(textureIndex);
         });
 
         // Move up.
@@ -561,7 +581,9 @@ public class LayerControllerUI : MonoBehaviour
                 value.ToString("0.00", CultureInfo.InvariantCulture)
             );
 
-            OnOpacityChanged(textureIndex, value);
+            textureInfoChanged = true;
+
+            //OnOpacityChanged(textureIndex, value);
         });
 
         // Input updates slider and data.
@@ -583,7 +605,9 @@ public class LayerControllerUI : MonoBehaviour
                     value.ToString("0.00", CultureInfo.InvariantCulture)
                 );
 
-                OnOpacityChanged(textureIndex, value);
+            textureInfoChanged = true;            
+
+                //OnOpacityChanged(textureIndex, value);
             }
             else
             {
@@ -971,7 +995,7 @@ public class LayerControllerUI : MonoBehaviour
 
         textureOrder.RemoveAt(numberOfTextures-1-fromIndex);
         textureOrder.Insert(numberOfTextures-1-toIndex, textureID);
-
+        textureInfoChanged = true;
         RefreshLayerBlocks();
     }
 
@@ -979,21 +1003,24 @@ public class LayerControllerUI : MonoBehaviour
     // ACTIONS TO BE IMPLEMENTED
     // ---------------------------------------------------------
 
-    private void OnVisibilityChanged(int textureIndex)
+    /*private void OnVisibilityChanged(int textureIndex)
     {
+        visibilityToggles[textureIndex] = !visibilityToggles[textureIndex];
+        textureInfoChanged = true;
+
         // TODO:
         // Connect to your texture rendering system.
         // Apply visibilityToggles[textureIndex].
-    }
+    }*/
 
-    private void OnOpacityChanged(
+    /*private void OnOpacityChanged(
         int textureIndex,
         float opacity)
     {
         // TODO:
         // Connect to your shader/material system.
         // Apply textureOpacities[textureIndex].
-    }
+    }*/
 
     private void ZoomToLayer(int textureIndex)
     {

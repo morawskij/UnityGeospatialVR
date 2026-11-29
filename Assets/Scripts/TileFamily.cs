@@ -59,10 +59,11 @@ namespace ProceduralMeshes {
             this.textureVisibilityToggles = textureVisibilityToggles;
         }
 
-        public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities)
+        public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
         {
             this.textureOrder = textureOrder;
             this.textureOpacities = textureOpacities;
+            this.textureVisibilityToggles = textureVisibilityToggles;
         }
         public void GetUnifiedRanges()
         {

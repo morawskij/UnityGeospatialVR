@@ -49,10 +49,13 @@ namespace ProceduralMeshes {
 		Mesh mesh;
 		bool regenerationRequested;
 		bool generationInProgress;
+		int lessFrequentTextureCheck = 4;
+		int textureCheckCounter = 0;
 		[NonSerialized] float validatedVE;
 
-		[NonSerialized] List<float> validatedTextureOpacities = new List<float>();
+		/*[NonSerialized] List<float> validatedTextureOpacities = new List<float>();
 		[NonSerialized] List<int> validatedTextureOrder = new List<int>();
+		[NonSerialized] List<bool> validatedTextureVisibilityToggles = new List<bool>();*/
 		[NonSerialized] bool hasValidatedTextures;
 
         List<int> texturePyramidLevels;
@@ -76,8 +79,10 @@ namespace ProceduralMeshes {
 			LoadProjectMetadata();
 			elevationLoader = new ExternalElevationLoader();
 			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
+			/*
 			validatedTextureOrder.AddRange(textureOrder);
 			validatedTextureOpacities.AddRange(textureOpacities);
+			validatedTextureVisibilityToggles.AddRange(textureVisibilityToggles);*/
 		}
 
 		void Start () => regenerationRequested = true;
@@ -89,7 +94,8 @@ namespace ProceduralMeshes {
 			List<float> textureOpacities,
 			List<string> textureNames,
 			int numberOfTextures,
-			Camera mainCamera)
+			Camera mainCamera
+			)
 		{
 			// Create the Canvas GameObject
 			GameObject canvasObject = new GameObject("UI_Canvas");
@@ -141,30 +147,6 @@ namespace ProceduralMeshes {
 				validatedVE = VE;
 				return;
 			} 
-			if (tileFamily != null)
-			{
-				for (int l=0; l<numberOfTextures; l++)
-				{
-					if (textureOrder[l]!=validatedTextureOrder[l] || textureOpacities[l] != validatedTextureOpacities[l])
-					{
-						for (int m=0; m<numberOfTextures; m++)
-						{
-							validatedTextureOrder[m] = textureOrder[m];
-							validatedTextureOpacities[m] = textureOpacities[m];
-						}
-						tileFamily.ChangeTextures(textureOrder,textureOpacities);
-						foreach (TileID key in tileObjects.Keys)
-						{
-							Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
-							MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
-							Material tileMaterial = new Material(sourceMaterial);
-							tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
-							tileRenderer.sharedMaterial = tileMaterial;
-						}
-						return;
-					}
-				}	
-			}
 			if (projectName != oldProjectName)
 			{
 				LoadProjectMetadata();
@@ -175,7 +157,35 @@ namespace ProceduralMeshes {
 		}
 
 		void Update () {
-
+			if (textureCheckCounter == lessFrequentTextureCheck)
+			{
+				textureCheckCounter = 0;
+				if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
+				{
+					for (int l=0; l<numberOfTextures; l++)
+					{
+					/*for (int m=0; m<numberOfTextures; m++)
+					{
+						validatedTextureOrder[m] = textureOrder[m];
+						validatedTextureOpacities[m] = textureOpacities[m];
+					}*/
+					tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
+					foreach (TileID key in tileObjects.Keys)
+					{
+						Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
+						MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
+						Material tileMaterial = new Material(sourceMaterial);
+						tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
+						tileRenderer.sharedMaterial = tileMaterial;
+					}
+					}	
+				return;
+				}				
+			}
+			else
+			{
+				textureCheckCounter++;
+			}
 			if (!regenerationRequested || generationInProgress) {
 				if (mainCamera.transform.position != cameraPosition)
 				{
