@@ -22,15 +22,16 @@ namespace ProceduralMeshes {
             string textureMetadataPattern = $"texture*metadata.json";
             List<string> metadataFiles = new List<string>(Directory.GetFiles($"Projects/{projectName}", textureMetadataPattern));
             numberOfTextures = metadataFiles.Count-1;
-            pyramidLevels = new List<int>(numberOfTextures);
-            textureNames = new List<string>(numberOfTextures);
+            pyramidLevels = new List<int>();
+            textureNames = new List<string>();
+            textureScopes = new List<float4>();
             for (int i = 0; i<numberOfTextures; i++)
             {
                 TextureMetadata currentTextureMetadata = new TextureMetadata();
                 currentTextureMetadata.TextureLoadMetadata($"Projects/{projectName}/texture_{i.ToString()}_metadata.json");
                 textureNames.Add(currentTextureMetadata.name);
                 pyramidLevels.Add(currentTextureMetadata.pyramid_levels);   
-                textureScopes.Add(new float4(currentTextureMetadata.east,currentTextureMetadata.south,currentTextureMetadata.west,currentTextureMetadata.north));            
+                textureScopes.Add(new float4(currentTextureMetadata.west,currentTextureMetadata.south,currentTextureMetadata.east,currentTextureMetadata.north));            
             }
         string textureFamilyMetadataSource = Path.Combine("Projects",projectName,"texture_family_metadata.json");
         TextureFamilyMetadata texturesMetadata = new TextureFamilyMetadata();

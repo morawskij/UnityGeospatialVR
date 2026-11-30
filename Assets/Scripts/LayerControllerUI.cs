@@ -17,6 +17,7 @@ public class LayerControllerUI : MonoBehaviour
     [Header("Layer Data")]
     public List<int> textureOrder;
     public List<bool> visibilityToggles;
+    public List<bool> trueVisibilityToggles;
     public List<float> textureOpacities;
     public List<string> textureNames;
     int numberOfTextures;
@@ -42,7 +43,7 @@ public class LayerControllerUI : MonoBehaviour
     public Color textColour = Color.white;
 
     public bool textureInfoChanged = false;
-
+    public bool textureToggleChanged = false;
     private RectTransform panelRect;
     private RectTransform contentRect;
 
@@ -53,6 +54,7 @@ public class LayerControllerUI : MonoBehaviour
         this.projectName = projectName;
         this.textureOrder = textureOrder;
         this.visibilityToggles = visibilityToggles;
+        this.trueVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;
         this.textureNames = textureNames;
         this.mainCamera = mainCamera;
@@ -69,6 +71,20 @@ public class LayerControllerUI : MonoBehaviour
         if (textureInfoChanged)
         {
             textureInfoChanged = false;
+            return true;            
+        }
+        else
+        {
+            return false;
+        }
+
+    }
+
+    public bool ReportTextureToggleChanged()
+    {
+        if (textureToggleChanged)
+        {
+            textureToggleChanged = false;
             return true;            
         }
         else
@@ -433,26 +449,28 @@ public class LayerControllerUI : MonoBehaviour
         // Visibility.
         Button eyeButton = CreateIconButton(
             row.transform,
-            visibilityToggles[textureIndex] ? "●" : "○",
+            trueVisibilityToggles[textureIndex] ? "●" : "○",
             "Toggle layer visibility",
-            visibilityToggles[textureIndex]
+            trueVisibilityToggles[textureIndex]
                 ? iconActiveColour
                 : iconInactiveColour
         );
 
         eyeButton.onClick.AddListener(() =>
         {
-            visibilityToggles[textureIndex] =
-                !visibilityToggles[textureIndex];
+            trueVisibilityToggles[textureIndex] =
+                !trueVisibilityToggles[textureIndex];
+
+            bool oldToggle = visibilityToggles[textureIndex];
+            visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f;
+            textureToggleChanged = oldToggle!=visibilityToggles[textureIndex]; 
 
             UpdateEyeButton(
                 eyeButton,
-                visibilityToggles[textureIndex]
+                trueVisibilityToggles[textureIndex]
             );
 
             textureInfoChanged = true;
-
-            Debug.Log("yes we are here");
 
             //OnVisibilityChanged(textureIndex);
         });
@@ -575,7 +593,7 @@ public class LayerControllerUI : MonoBehaviour
         // Slider updates input and data.
         slider.onValueChanged.AddListener(value =>
         {
-            textureOpacities[textureIndex] = value;
+            OnOpacityChanged(textureIndex, value);
 
             input.SetTextWithoutNotify(
                 value.ToString("0.00", CultureInfo.InvariantCulture)
@@ -583,7 +601,6 @@ public class LayerControllerUI : MonoBehaviour
 
             textureInfoChanged = true;
 
-            //OnOpacityChanged(textureIndex, value);
         });
 
         // Input updates slider and data.
@@ -597,7 +614,7 @@ public class LayerControllerUI : MonoBehaviour
             {
                 value = Mathf.Clamp01(value);
 
-                textureOpacities[textureIndex] = value;
+                OnOpacityChanged(textureIndex, value);
 
                 slider.SetValueWithoutNotify(value);
 
@@ -607,7 +624,6 @@ public class LayerControllerUI : MonoBehaviour
 
             textureInfoChanged = true;            
 
-                //OnOpacityChanged(textureIndex, value);
             }
             else
             {
@@ -618,6 +634,14 @@ public class LayerControllerUI : MonoBehaviour
                 );
             }
         });
+    }
+
+    private void OnOpacityChanged(int textureIndex, float value)
+    {
+        textureOpacities[textureIndex] = value;
+        bool oldToggle = visibilityToggles[textureIndex];
+        visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f;
+        textureToggleChanged = oldToggle!=visibilityToggles[textureIndex]; 
     }
 
     // ---------------------------------------------------------
@@ -998,29 +1022,6 @@ public class LayerControllerUI : MonoBehaviour
         textureInfoChanged = true;
         RefreshLayerBlocks();
     }
-
-    // ---------------------------------------------------------
-    // ACTIONS TO BE IMPLEMENTED
-    // ---------------------------------------------------------
-
-    /*private void OnVisibilityChanged(int textureIndex)
-    {
-        visibilityToggles[textureIndex] = !visibilityToggles[textureIndex];
-        textureInfoChanged = true;
-
-        // TODO:
-        // Connect to your texture rendering system.
-        // Apply visibilityToggles[textureIndex].
-    }*/
-
-    /*private void OnOpacityChanged(
-        int textureIndex,
-        float opacity)
-    {
-        // TODO:
-        // Connect to your shader/material system.
-        // Apply textureOpacities[textureIndex].
-    }*/
 
     private void ZoomToLayer(int textureIndex)
     {

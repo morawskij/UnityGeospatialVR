@@ -475,7 +475,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 882327c3c51f18d10adbad70eed49fd0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimpleMovement
-  moveSensibility: 0.5
+  moveSensibility: 4
   rotationSensibility: 0.1
   moveAction:
     m_Name: Move
@@ -608,6 +608,7 @@ MonoBehaviour:
       m_Action: Rotate X
       m_Flags: 8
     m_Flags: 0
+  terrain: {fileID: 980812889}
 --- !u!1 &980812883
 GameObject:
   m_ObjectHideFlags: 0

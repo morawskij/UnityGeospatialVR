@@ -49,8 +49,6 @@ namespace ProceduralMeshes {
 		Mesh mesh;
 		bool regenerationRequested;
 		bool generationInProgress;
-		int lessFrequentTextureCheck = 4;
-		int textureCheckCounter = 0;
 		[NonSerialized] float validatedVE;
 
 		/*[NonSerialized] List<float> validatedTextureOpacities = new List<float>();
@@ -68,6 +66,7 @@ namespace ProceduralMeshes {
 		Quaternion cameraRotation;
 		TileFamily tileFamily;
 		List<string> toBeRemoved = default;
+		bool texturesMoreDetailedThanTopography;
 		Dictionary<TileID,GameObject> tileObjects = new Dictionary<TileID,GameObject>();
 
 		void Awake () {
@@ -156,43 +155,56 @@ namespace ProceduralMeshes {
 		void Update () {
 			if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
 			{
-				StartCoroutine(TextureUpdate());
-			}				
-			if (!regenerationRequested || generationInProgress) {
-				if (mainCamera.transform.position != cameraPosition)
+				if (uiController.GetComponent<LayerControllerUI>().ReportTextureToggleChanged())
 				{
-					cameraPosition = mainCamera.transform.position;
 					regenerationRequested = true;
-				}
-				else if (mainCamera.transform.rotation != cameraRotation)
-				{
-					cameraRotation = mainCamera.transform.rotation;
-					regenerationRequested = true;
-				}
-				return;
+				}	
+				List<TileID> currentlyAvailableKeys = new List<TileID>(tileObjects.Keys);
+				StartCoroutine(TextureUpdate(currentlyAvailableKeys));		
 			}
-			regenerationRequested = false;
-			
+			else
+			{
+				if (!regenerationRequested || generationInProgress) {
+					if (mainCamera.transform.position != cameraPosition)
+					{
+						cameraPosition = mainCamera.transform.position;
+						regenerationRequested = true;
+					}
+					else if (mainCamera.transform.rotation != cameraRotation)
+					{
+						cameraRotation = mainCamera.transform.rotation;
+						regenerationRequested = true;
+					}
+					return;
+				}
+				regenerationRequested = false;
+				
 
-			generationInProgress = true;
-			StartCoroutine(GenerateMeshWhenTilesAreLoaded());
+				generationInProgress = true;
+				StartCoroutine(GenerateMeshWhenTilesAreLoaded());				
+			}			
 		}
 
-		IEnumerator TextureUpdate()
+		IEnumerator TextureUpdate(List<TileID> currentlyAvailableKeys)
 		{
 			tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
-			foreach (TileID key in tileObjects.Keys)
+
+			foreach (TileID key in currentlyAvailableKeys)
 			{
-				Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
-				MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
-				Material tileMaterial = new Material(sourceMaterial);
-				tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
-				tileRenderer.sharedMaterial = tileMaterial;
+				if (tileObjects.ContainsKey(key))
+				{
+					Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
+					MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
+					Material tileMaterial = new Material(sourceMaterial);
+					tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
+					tileRenderer.sharedMaterial = tileMaterial;					
+				}
 				yield return null;
 			}				
 		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
-			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRanges);
+			List<int4> levelRangesToBePassed = DetermineLevelRanges();
+			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRangesToBePassed);
 			meshTilingScheme.DetermineTileRanges();
 			numberOfLevels = meshTilingScheme.numberOfLevels;
 			deepestLevel = meshTilingScheme.deepestLevel;
@@ -224,7 +236,58 @@ namespace ProceduralMeshes {
 			oldTileRanges = new List<int4>(tileRanges.GetRange(0,numberOfLevels));
 		}
 
-		
+		List<int4> DetermineLevelRanges()
+		{
+			if (!texturesMoreDetailedThanTopography)
+			{
+				return levelRanges;
+			}
+			else
+			{
+				bool revisionRequested = false;
+				maximumDescentLevel = pyramidLevels;
+				for (int i=0; i<numberOfTextures; i++)
+				{
+					if (!textureVisibilityToggles[i])
+					{
+						revisionRequested = true;
+					}
+					else
+					{
+						maximumDescentLevel = (int)Math.Max(maximumDescentLevel,texturePyramidLevels[i]);
+					}
+				}
+				if (revisionRequested)
+				{
+					List<int4> relevantRanges = new List<int4>(levelRanges.GetRange(0,pyramidLevels));
+					for(int j=pyramidLevels; j<maximumDescentLevel; j++)
+					{
+						int relevantPower = (int)Math.Pow(2,j);
+						for(int k=0; k<numberOfTextures; k++)
+						{
+							if (textureVisibilityToggles[k])
+							{
+								
+								int4 myScope = new int4((int)(textureScopes[k].x*relevantPower),(int)(textureScopes[k].y*relevantPower),(int)Math.Ceiling(textureScopes[k].z*relevantPower),(int)Math.Ceiling(textureScopes[k].w*relevantPower));
+								if (relevantRanges.Count< j + 1)
+								{
+									relevantRanges.Add(myScope);
+								}
+								else
+								{
+									relevantRanges[j]=new int4((int)Math.Min(relevantRanges[j].x,myScope.x),(int)Math.Min(relevantRanges[j].y,myScope.y),(int)Math.Max(relevantRanges[j].z,myScope.z),(int)Math.Max(relevantRanges[j].w,myScope.w));
+								}
+							}
+						}
+					}
+					return relevantRanges;
+				}
+				else
+				{
+					return levelRanges;
+				}				
+			}
+		}
 		void ReleaseCurrentTileAssets () {
 			foreach (string fakeKey in toBeRemoved) {
 				TileID key = new TileID(fakeKey);
@@ -260,6 +323,7 @@ namespace ProceduralMeshes {
 					maximumDescentLevel = Math.Max(maximumDescentLevel, textureLevel);
 				}
 			}
+			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
 			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
