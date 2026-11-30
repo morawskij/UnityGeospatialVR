@@ -15,6 +15,7 @@ namespace ProceduralMeshes {
         public int numberOfTextures = 0;
         public List<int> pyramidLevels;
         public List<string> textureNames;
+        public List<float4> textureScopes;
         public List<int4> levelRanges = new List<int4>();
 
         public void LoadMetadataFolder(string projectName) {
@@ -28,7 +29,8 @@ namespace ProceduralMeshes {
                 TextureMetadata currentTextureMetadata = new TextureMetadata();
                 currentTextureMetadata.TextureLoadMetadata($"Projects/{projectName}/texture_{i.ToString()}_metadata.json");
                 textureNames.Add(currentTextureMetadata.name);
-                pyramidLevels.Add(currentTextureMetadata.pyramid_levels);               
+                pyramidLevels.Add(currentTextureMetadata.pyramid_levels);   
+                textureScopes.Add(new float4(currentTextureMetadata.east,currentTextureMetadata.south,currentTextureMetadata.west,currentTextureMetadata.north));            
             }
         string textureFamilyMetadataSource = Path.Combine("Projects",projectName,"texture_family_metadata.json");
         TextureFamilyMetadata texturesMetadata = new TextureFamilyMetadata();
@@ -51,6 +53,10 @@ namespace ProceduralMeshes {
         public string name;
         public int pyramid_levels;
 
+        public float west;
+        public float east;
+        public float south;
+        public float north;
 
         public void TextureLoadMetadata(TextAsset metadataAsset) {
             TextureLoadMetadataJson(metadataAsset.text);
@@ -64,6 +70,10 @@ namespace ProceduralMeshes {
             TextureMetadata metadata = JsonUtility.FromJson<TextureMetadata>(json);
             name = metadata.name;
             pyramid_levels = metadata.pyramid_levels;
+            west = metadata.west;
+            east = metadata.east;
+            south = metadata.south;
+            north = metadata.north;
         }
 
 

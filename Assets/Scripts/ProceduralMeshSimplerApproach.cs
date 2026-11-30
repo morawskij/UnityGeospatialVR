@@ -61,6 +61,7 @@ namespace ProceduralMeshes {
         List<int> texturePyramidLevels;
 	    List<bool> textureVisibilityToggles;
         List<string> textureNames;
+		List<float4> textureScopes;
 		int numberOfTextures;
 		int maximumDescentLevel;
 		Vector3 cameraPosition;
@@ -79,10 +80,6 @@ namespace ProceduralMeshes {
 			LoadProjectMetadata();
 			elevationLoader = new ExternalElevationLoader();
 			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
-			/*
-			validatedTextureOrder.AddRange(textureOrder);
-			validatedTextureOpacities.AddRange(textureOpacities);
-			validatedTextureVisibilityToggles.AddRange(textureVisibilityToggles);*/
 		}
 
 		void Start () => regenerationRequested = true;
@@ -157,35 +154,10 @@ namespace ProceduralMeshes {
 		}
 
 		void Update () {
-			if (textureCheckCounter == lessFrequentTextureCheck)
+			if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
 			{
-				textureCheckCounter = 0;
-				if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
-				{
-					for (int l=0; l<numberOfTextures; l++)
-					{
-					/*for (int m=0; m<numberOfTextures; m++)
-					{
-						validatedTextureOrder[m] = textureOrder[m];
-						validatedTextureOpacities[m] = textureOpacities[m];
-					}*/
-					tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
-					foreach (TileID key in tileObjects.Keys)
-					{
-						Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
-						MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
-						Material tileMaterial = new Material(sourceMaterial);
-						tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
-						tileRenderer.sharedMaterial = tileMaterial;
-					}
-					}	
-				return;
-				}				
-			}
-			else
-			{
-				textureCheckCounter++;
-			}
+				StartCoroutine(TextureUpdate());
+			}				
 			if (!regenerationRequested || generationInProgress) {
 				if (mainCamera.transform.position != cameraPosition)
 				{
@@ -206,6 +178,19 @@ namespace ProceduralMeshes {
 			StartCoroutine(GenerateMeshWhenTilesAreLoaded());
 		}
 
+		IEnumerator TextureUpdate()
+		{
+			tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
+			foreach (TileID key in tileObjects.Keys)
+			{
+				Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
+				MeshRenderer tileRenderer = tileObjects[key].GetComponent<MeshRenderer>();
+				Material tileMaterial = new Material(sourceMaterial);
+				tileMaterial.mainTexture = tileFamily.LoadTileTexture(key.x, key.z, key.level);
+				tileRenderer.sharedMaterial = tileMaterial;
+				yield return null;
+			}				
+		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
 			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRanges);
 			meshTilingScheme.DetermineTileRanges();
@@ -239,6 +224,7 @@ namespace ProceduralMeshes {
 			oldTileRanges = new List<int4>(tileRanges.GetRange(0,numberOfLevels));
 		}
 
+		
 		void ReleaseCurrentTileAssets () {
 			foreach (string fakeKey in toBeRemoved) {
 				TileID key = new TileID(fakeKey);
@@ -263,6 +249,7 @@ namespace ProceduralMeshes {
 			pyramidLevels = elevationInfo.pyramid_levels;
 			texturePyramidLevels = texturesInfo.pyramidLevels;
 			textureNames = texturesInfo.textureNames;
+			textureScopes = texturesInfo.textureScopes;
 			numberOfTextures = texturesInfo.numberOfTextures;
 			textureVisibilityToggles = new List<bool>();
 			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
