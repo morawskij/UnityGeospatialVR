@@ -7,7 +7,7 @@ namespace ProceduralMeshes {
     public class SimpleMovement : MonoBehaviour
     {
 
-        public float moveSensibility = 0.05f;
+        public float moveSensibility = 0.04f;
         public float rotationSensibility = 0.1f;
         public InputAction moveAction;
         public InputAction rotateYAction;
@@ -18,6 +18,7 @@ namespace ProceduralMeshes {
         private float rotateX;
         private float pitch;
         private float yaw;
+        private bool movementSpeedCorrected = false;
 
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -37,6 +38,18 @@ namespace ProceduralMeshes {
         // Update is called once per frame
         void Update()
         {
+            if (!movementSpeedCorrected)
+            {
+                try
+                {
+                    moveSensibility*=terrain.overallScaleFactor;
+                    movementSpeedCorrected = true;
+                }
+                catch
+                {
+                    return;
+                }
+            }
             moveInput = moveAction.ReadValue<Vector3>();
             transform.Translate(moveInput * (moveSensibility/Mathf.Pow(2,terrain.deepestLevel)), Space.Self);
             rotateX = rotateXAction.ReadValue<float>();

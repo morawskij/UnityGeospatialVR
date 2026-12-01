@@ -475,7 +475,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 882327c3c51f18d10adbad70eed49fd0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimpleMovement
-  moveSensibility: 4
+  moveSensibility: 0.04
   rotationSensibility: 0.1
   moveAction:
     m_Name: Move
@@ -726,7 +726,7 @@ MonoBehaviour:
     w: 2
   projectName: PeaceVallis
   VE: 1
-  textureOrder: 03000000000000000200000001000000
+  textureOrder: 01000000000000000200000003000000
   textureOpacities:
   - 0
   - 0.5
@@ -734,6 +734,7 @@ MonoBehaviour:
   - 1
   levelRanges: []
   oldTileRanges: []
+  overallScaleFactor: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

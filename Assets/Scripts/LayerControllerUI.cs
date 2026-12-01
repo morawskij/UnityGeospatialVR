@@ -306,10 +306,9 @@ public class LayerControllerUI : MonoBehaviour
         {
             Destroy(contentRect.GetChild(i).gameObject);
         }
-
         // Iterate through display order.
         for (int displayIndex = 0;
-             displayIndex < textureOrder.Count;
+             displayIndex < numberOfTextures;
              displayIndex++)
         {
             int textureIndex = textureOrder[numberOfTextures-displayIndex-1];

@@ -42,7 +42,7 @@ namespace ProceduralMeshes {
 		int DEMheight;
 		float verticalScaleFactor;
 		float zScaleFactor;
-		float overallScaleFactor;
+		public float overallScaleFactor;
 		float midH;
 		float hRange;
         int pyramidLevels;
