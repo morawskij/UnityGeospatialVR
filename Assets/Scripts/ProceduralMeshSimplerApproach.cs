@@ -32,6 +32,8 @@ namespace ProceduralMeshes {
 		CameraPositionBasedTiling meshTilingScheme;
 		GameObject uiController;
 
+		public Texture2D resizeCursor;
+
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
 		string oldProjectName;
@@ -50,11 +52,6 @@ namespace ProceduralMeshes {
 		bool regenerationRequested;
 		bool generationInProgress;
 		[NonSerialized] float validatedVE;
-
-		/*[NonSerialized] List<float> validatedTextureOpacities = new List<float>();
-		[NonSerialized] List<int> validatedTextureOrder = new List<int>();
-		[NonSerialized] List<bool> validatedTextureVisibilityToggles = new List<bool>();*/
-		[NonSerialized] bool hasValidatedTextures;
 
         List<int> texturePyramidLevels;
 	    List<bool> textureVisibilityToggles;
@@ -128,7 +125,8 @@ namespace ProceduralMeshes {
 				textureOpacities,
 				textureNames,
 				numberOfTextures,
-				mainCamera
+				mainCamera,
+				resizeCursor
 			);
 
 			return canvasObject;
