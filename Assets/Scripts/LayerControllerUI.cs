@@ -24,7 +24,7 @@ public class LayerControllerUI : MonoBehaviour
     public Camera mainCamera;
 
     [Header("UI Settings")]
-    public int panelWidth = 900;
+    private int panelWidth = 900;
     public int titleHeight = 60;
     public int layerHeight = 250;
     public int thumbnailSize = 200;
@@ -140,6 +140,25 @@ public class LayerControllerUI : MonoBehaviour
         Image panelImage = panel.AddComponent<Image>();
         panelImage.color = panelColour;
 
+        //Horizontal layout to accomodate the resize handle
+        HorizontalLayoutGroup externalLayout =
+            panel.AddComponent<HorizontalLayoutGroup>();
+
+        externalLayout.childControlWidth = true;
+        externalLayout.childForceExpandWidth = false;
+
+        CreateUIPanelWithoutTheResizeHandle(panel.transform);
+        CreateResizeHandle(panel.transform);
+    }
+
+    private void CreateUIPanelWithoutTheResizeHandle(Transform parent)
+    {
+        GameObject panel = CreateUIObject("Actual texture UI", parent);
+        
+        LayoutElement contentLayout = panel.AddComponent<LayoutElement>();
+        contentLayout.minWidth = 0f;
+        contentLayout.flexibleWidth = 1f;
+
         // Main vertical layout.
         VerticalLayoutGroup panelLayout =
             panel.AddComponent<VerticalLayoutGroup>();
@@ -161,6 +180,26 @@ public class LayerControllerUI : MonoBehaviour
         // Tooltip system.
         tooltip = CreateTooltip();
     }
+
+    private void CreateResizeHandle(Transform parent)
+    {
+        GameObject handle = CreateUIObject("ResizeHandle", parent);
+        LayoutElement handleLayout = handle.AddComponent<LayoutElement>();
+        handleLayout.minWidth = 10f;
+        handleLayout.preferredWidth = 10f;
+        handleLayout.flexibleWidth = 0f;
+
+        RectTransform handleRect = handle.GetComponent<RectTransform>();
+        handleRect.anchorMin = new Vector2(1f, 0f);
+        handleRect.anchorMax = new Vector2(1f, 1f);
+        handleRect.pivot = new Vector2(1f, 0.5f);
+        handleRect.sizeDelta = new Vector2(10f, 0f);
+
+        Image hitArea = handle.AddComponent<Image>();
+        hitArea.color = new Color(1f, 1f, 1f, 0.01f);
+
+        handle.AddComponent<ResizeHandle>().Initialise(this, panelRect);
+    }    
 
     // ---------------------------------------------------------
     // HEADER
@@ -367,6 +406,7 @@ public class LayerControllerUI : MonoBehaviour
         LayoutElement leftLayout =
             leftColumn.AddComponent<LayoutElement>();
 
+        leftLayout.minWidth = 0f;
         leftLayout.flexibleWidth = 1f;
 
         VerticalLayoutGroup leftVertical =
@@ -1229,4 +1269,90 @@ public class LayerControllerUI : MonoBehaviour
                 new Vector2(12f, -20f);
         }
     }    
+    private sealed class ResizeHandle : MonoBehaviour,
+        IPointerEnterHandler, IPointerExitHandler,
+        IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        private static Texture2D resizeCursor;
+        private LayerControllerUI owner;
+        private RectTransform targetPanel;
+        private bool dragging;
+
+        public void Initialise(LayerControllerUI owner, RectTransform targetPanel)
+        {
+            this.owner = owner;
+            this.targetPanel = targetPanel;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (resizeCursor == null)
+                resizeCursor = CreateResizeCursor();
+
+            Cursor.SetCursor(resizeCursor, new Vector2(8f, 8f), CursorMode.Auto);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (!dragging)
+                Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            dragging = true;
+            ResizeToPointer(eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            ResizeToPointer(eventData);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            dragging = false;
+            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+        }
+
+        private void ResizeToPointer(PointerEventData eventData)
+        {
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                targetPanel, eventData.position, eventData.pressEventCamera,
+                out Vector2 localPosition))
+            {
+                owner.panelWidth = Mathf.RoundToInt(localPosition.x);
+                targetPanel.sizeDelta = new Vector2(owner.panelWidth, 0f);
+                owner.oldPanelWidth = owner.panelWidth;
+            }
+        }
+
+        private static Texture2D CreateResizeCursor()
+        {
+            const int size = 16;
+            Texture2D cursor = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            cursor.name = "HorizontalResizeCursor";
+            cursor.hideFlags = HideFlags.HideAndDontSave;
+            cursor.filterMode = FilterMode.Point;
+
+            Color[] pixels = new Color[size * size];
+            for (int x = 3; x <= 12; x++)
+                pixels[7 * size + x] = Color.black;
+
+            for (int offset = 0; offset <= 4; offset++)
+            {
+                pixels[(7 - offset) * size + (3 + offset)] = Color.black;
+                pixels[(7 + offset) * size + (3 + offset)] = Color.black;
+                pixels[(7 - offset) * size + (12 - offset)] = Color.black;
+                pixels[(7 + offset) * size + (12 - offset)] = Color.black;
+            }
+
+            cursor.SetPixels(pixels);
+            cursor.Apply();
+            return cursor;
+        }
+    }    
+
 }
+
+
