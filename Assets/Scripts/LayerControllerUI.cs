@@ -26,12 +26,10 @@ public class LayerControllerUI : MonoBehaviour
     [Header("UI Settings")]
     private int panelWidth = 900;
     public int titleHeight = 60;
-    public int layerHeight = 250;
-    public int thumbnailSize = 200;
+    private int thumbnailSize = 200;
 
     public int oldPanelWidth;
     public int oldTitleHeight;
-    public int oldLayerHeight;
     public int oldThumbnailSize;
 
     public Texture2D resizeCursor;
@@ -61,7 +59,6 @@ public class LayerControllerUI : MonoBehaviour
         this.textureNames = textureNames;
         this.mainCamera = mainCamera;
         this.oldPanelWidth = panelWidth;
-        this.oldLayerHeight = layerHeight;
         this.oldThumbnailSize = thumbnailSize;
         this.oldTitleHeight = titleHeight;
         this.numberOfTextures = numberOfTextures;
@@ -93,25 +90,6 @@ public class LayerControllerUI : MonoBehaviour
         else
         {
             return false;
-        }
-
-    }
-
-    public void OnValidate ()
-    {
-        if (panelRect != null)
-        {
-            if (panelWidth!=oldPanelWidth){
-                panelRect.sizeDelta = new Vector2(panelWidth, 0f);
-                oldPanelWidth = panelWidth;
-            }
-            else if (titleHeight != oldTitleHeight || thumbnailSize != oldThumbnailSize || layerHeight!= oldLayerHeight)
-            {
-                GenerateUI();
-                oldTitleHeight = titleHeight;
-                oldThumbnailSize = thumbnailSize;
-                oldLayerHeight = layerHeight;
-            }            
         }
 
     }
@@ -230,7 +208,7 @@ public class LayerControllerUI : MonoBehaviour
             "Title",
             header.transform,
             "Texture layers",
-            19,
+            25,
             FontStyle.Bold,
             TextAnchor.MiddleLeft
         );
@@ -378,9 +356,9 @@ public class LayerControllerUI : MonoBehaviour
         LayoutElement blockLayout =
             block.AddComponent<LayoutElement>();
 
-        blockLayout.minHeight = layerHeight;
-        blockLayout.preferredHeight = layerHeight;
-        blockLayout.flexibleHeight = 0f;
+        blockLayout.minHeight = GetEffectiveThumbnailSize() + 10f;
+        blockLayout.preferredHeight = GetEffectiveThumbnailSize() + 10f;
+        blockLayout.flexibleHeight = 1f;
 
         // Horizontal layout:
         // Left controls and text + thumbnail on right.
@@ -399,7 +377,7 @@ public class LayerControllerUI : MonoBehaviour
         blockLayoutGroup.childControlHeight = true;
 
         blockLayoutGroup.childForceExpandWidth = false;
-        blockLayoutGroup.childForceExpandHeight = true;
+        blockLayoutGroup.childForceExpandHeight = false;
 
         // LEFT SIDE.
         GameObject leftColumn = CreateUIObject(
@@ -434,7 +412,7 @@ public class LayerControllerUI : MonoBehaviour
             "LayerName",
             leftColumn.transform,
             textureNames[textureIndex],
-            17,
+            22,
             FontStyle.Normal,
             TextAnchor.MiddleLeft
         );
@@ -442,7 +420,7 @@ public class LayerControllerUI : MonoBehaviour
         LayoutElement nameLayout =
             layerName.gameObject.AddComponent<LayoutElement>();
 
-        nameLayout.preferredHeight = 23f;
+        nameLayout.preferredHeight = 27f;
 
         // Row 3: opacity.
         CreateOpacityRow(
@@ -474,8 +452,8 @@ public class LayerControllerUI : MonoBehaviour
         LayoutElement rowLayout =
             row.AddComponent<LayoutElement>();
 
-        rowLayout.preferredHeight = 28f;
-        rowLayout.minHeight = 28f;
+        rowLayout.preferredHeight = GetEffectiveThumbnailSize() - 35f - GetEffectiveSliderHeight();
+        rowLayout.minHeight = rowLayout.preferredHeight;
 
         HorizontalLayoutGroup rowGroup =
             row.AddComponent<HorizontalLayoutGroup>();
@@ -605,7 +583,7 @@ public class LayerControllerUI : MonoBehaviour
         rowGroup.childControlHeight = true;
 
         rowGroup.childForceExpandWidth = false;
-        rowGroup.childForceExpandHeight = true;
+        rowGroup.childForceExpandHeight = false;
 
         // Slider.
         Slider slider = CreateSlider(row.transform);
@@ -614,6 +592,8 @@ public class LayerControllerUI : MonoBehaviour
             slider.gameObject.AddComponent<LayoutElement>();
 
         sliderLayout.flexibleWidth = 1f;
+        sliderLayout.minHeight = GetEffectiveSliderHeight();
+        sliderLayout.preferredHeight = GetEffectiveSliderHeight();
 
         slider.minValue = 0f;
         slider.maxValue = 1f;
@@ -629,6 +609,9 @@ public class LayerControllerUI : MonoBehaviour
 
         inputLayout.preferredWidth = 48f;
         inputLayout.minWidth = 48f;
+        inputLayout.flexibleWidth = 0f;
+        inputLayout.minHeight = GetEffectiveSliderHeight();
+        inputLayout.preferredHeight = GetEffectiveSliderHeight();
 
         input.text = textureOpacities[textureIndex]
             .ToString("0.00", CultureInfo.InvariantCulture);
@@ -679,6 +662,11 @@ public class LayerControllerUI : MonoBehaviour
         });
     }
 
+    private float GetEffectiveSliderHeight()
+    {
+        float widthProgress = Mathf.InverseLerp(400f, 600f, panelWidth);
+        return Mathf.Lerp(40f, 60f, widthProgress);
+    }
     private void OnOpacityChanged(int textureIndex, float value)
     {
         textureOpacities[textureIndex] = value;
@@ -700,13 +688,15 @@ public class LayerControllerUI : MonoBehaviour
             parent
         );
 
+        int displayThumbnailSize = GetEffectiveThumbnailSize();
+
         LayoutElement thumbnailLayout =
             thumbnailObject.AddComponent<LayoutElement>();
 
-        thumbnailLayout.preferredWidth = thumbnailSize;
-        thumbnailLayout.preferredHeight = thumbnailSize;
-        thumbnailLayout.minWidth = thumbnailSize;
-        thumbnailLayout.minHeight = thumbnailSize;
+        thumbnailLayout.preferredWidth = displayThumbnailSize;
+        thumbnailLayout.preferredHeight = displayThumbnailSize;
+        thumbnailLayout.minWidth = displayThumbnailSize;
+        thumbnailLayout.minHeight = displayThumbnailSize;
 
         Image thumbnailImage =
             thumbnailObject.AddComponent<Image>();
@@ -776,22 +766,103 @@ public class LayerControllerUI : MonoBehaviour
         thumbnailImage.preserveAspect = true;
     }
 
-    private static Color Over(Color source, Color destination)
+    private int GetEffectiveThumbnailSize()
     {
-        float outAlpha = source.a + destination.a * (1f - source.a);
-        if (outAlpha <= 0f)
-            return Color.clear;
+        if (panelWidth >= 600f)
+            return thumbnailSize;
 
-        Color result;
-        result.a = outAlpha;
-        result.r = (source.r * source.a +
-                    destination.r * destination.a * (1f - source.a)) / outAlpha;
-        result.g = (source.g * source.a +
-                    destination.g * destination.a * (1f - source.a)) / outAlpha;
-        result.b = (source.b * source.a +
-                    destination.b * destination.a * (1f - source.a)) / outAlpha;
-        return result;
+        float scale = Mathf.InverseLerp(400f, 600f, panelWidth);
+        return Mathf.RoundToInt(Mathf.Lerp(100f, thumbnailSize, scale));
     }
+
+    private void UpdateThumbnailSizes()
+    {
+        if (contentRect == null)
+            return;
+
+        int size = GetEffectiveThumbnailSize();
+
+        for (int i = 0; i < contentRect.childCount; i++)
+        {
+            Transform thumbnail = contentRect.GetChild(i).Find("Thumbnail");
+            if (thumbnail == null)
+                continue;
+
+            LayoutElement layout = thumbnail.GetComponent<LayoutElement>();
+            if (layout == null)
+                continue;
+
+            layout.preferredWidth = size;
+            layout.preferredHeight = size;
+            layout.minWidth = size;
+            layout.minHeight = size;
+
+            Transform block = contentRect.GetChild(i);
+
+            float blockHeight = size + 10f;
+            LayoutElement blockLayout = block.GetComponent<LayoutElement>();
+            if (blockLayout != null)
+            {
+                blockLayout.minHeight = blockHeight;
+                blockLayout.preferredHeight = blockHeight;
+            }
+
+            Transform controlsRow = block.Find("LeftColumn/ControlsRow");
+            LayoutElement controlsLayout = controlsRow != null
+                ? controlsRow.GetComponent<LayoutElement>()
+                : null;
+
+            if (controlsLayout != null)
+            {
+                float controlsHeight = size - 35f - GetEffectiveSliderHeight();
+                controlsLayout.minHeight = controlsHeight;
+                controlsLayout.preferredHeight = controlsHeight;
+            }
+
+        }
+
+        LayoutRebuilder.MarkLayoutForRebuild(panelRect);
+        LayoutRebuilder.MarkLayoutForRebuild(contentRect);
+    }
+
+    private void UpdateSliderHeights()
+    {
+        if (contentRect == null)
+            return;
+
+        float height = GetEffectiveSliderHeight();
+
+        for (int i = 0; i < contentRect.childCount; i++)
+        {
+            Transform slider = contentRect.GetChild(i)
+                .Find("LeftColumn/OpacityRow/Slider");
+
+            if (slider == null)
+                continue;
+
+            LayoutElement layout = slider.GetComponent<LayoutElement>();
+            if (layout == null)
+                continue;
+
+            layout.minHeight = height;
+            layout.preferredHeight = height;
+
+            Transform input = contentRect.GetChild(i)
+                .Find("LeftColumn/OpacityRow/OpacityInput");
+
+            if (input == null)
+                continue;
+
+            LayoutElement layout2 = input.GetComponent<LayoutElement>();
+            if (layout2 == null)
+                continue;
+
+            layout2.minHeight = height;
+            layout2.preferredHeight = height;            
+        }
+
+        LayoutRebuilder.MarkLayoutForRebuild(contentRect);
+    }    
 
     // ---------------------------------------------------------
     // BUTTON CREATION
@@ -897,8 +968,8 @@ public class LayerControllerUI : MonoBehaviour
         RectTransform backgroundRect =
             background.GetComponent<RectTransform>();
 
-        backgroundRect.anchorMin = new Vector2(0f, 0.25f);
-        backgroundRect.anchorMax = new Vector2(1f, 0.75f);
+        backgroundRect.anchorMin = new Vector2(0f, 0.1f);
+        backgroundRect.anchorMax = new Vector2(1f, 0.9f);
         backgroundRect.offsetMin = Vector2.zero;
         backgroundRect.offsetMax = Vector2.zero;
 
@@ -911,8 +982,8 @@ public class LayerControllerUI : MonoBehaviour
         RectTransform fillAreaRect =
             fillArea.GetComponent<RectTransform>();
 
-        fillAreaRect.anchorMin = new Vector2(0f, 0.25f);
-        fillAreaRect.anchorMax = new Vector2(1f, 0.75f);
+        fillAreaRect.anchorMin = new Vector2(0f, 0.1f);
+        fillAreaRect.anchorMax = new Vector2(1f, 0.9f);
         fillAreaRect.offsetMin = new Vector2(3f, 0f);
         fillAreaRect.offsetMax = new Vector2(-3f, 0f);
 
@@ -999,7 +1070,7 @@ public class LayerControllerUI : MonoBehaviour
             "Text",
             inputObject.transform,
             "",
-            12,
+            19,
             FontStyle.Normal,
             TextAnchor.MiddleCenter
         );
@@ -1021,7 +1092,7 @@ public class LayerControllerUI : MonoBehaviour
             "Placeholder",
             inputObject.transform,
             "0.00",
-            12,
+            19,
             FontStyle.Italic,
             TextAnchor.MiddleCenter
         );
@@ -1324,9 +1395,11 @@ public class LayerControllerUI : MonoBehaviour
                 targetPanel, eventData.position, eventData.pressEventCamera,
                 out Vector2 localPosition))
             {
-                owner.panelWidth = Mathf.RoundToInt(localPosition.x);
+                owner.panelWidth = Mathf.Max(400, Mathf.RoundToInt(localPosition.x));
                 targetPanel.sizeDelta = new Vector2(owner.panelWidth, 0f);
                 owner.oldPanelWidth = owner.panelWidth;
+                owner.UpdateThumbnailSizes();
+                owner.UpdateSliderHeights();
             }
         }
     }    
