@@ -733,6 +733,7 @@ MonoBehaviour:
   - 1
   - 1
   resizeCursor: {fileID: 2800000, guid: ecc9f83f9ccd2bd429812b09307868fa, type: 3}
+  dragCursor: {fileID: 2800000, guid: 1f61d433ca25ed5a8905ad2496f2fada, type: 3}
   levelRanges: []
   oldTileRanges: []
   overallScaleFactor: 0

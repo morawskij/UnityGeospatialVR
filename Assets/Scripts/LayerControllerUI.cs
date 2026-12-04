@@ -33,6 +33,7 @@ public class LayerControllerUI : MonoBehaviour
     public int oldThumbnailSize;
 
     public Texture2D resizeCursor;
+    public Texture2D dragCursor;
 
     [Header("Colours")]
     public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
@@ -49,7 +50,7 @@ public class LayerControllerUI : MonoBehaviour
 
     private TooltipUI tooltip;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D dragCursor)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
@@ -63,6 +64,7 @@ public class LayerControllerUI : MonoBehaviour
         this.oldTitleHeight = titleHeight;
         this.numberOfTextures = numberOfTextures;
         this.resizeCursor = resizeCursor;
+        this.dragCursor = dragCursor;
         GenerateUI();
     }
 
@@ -350,6 +352,8 @@ public class LayerControllerUI : MonoBehaviour
             contentRect
         );
 
+        block.AddComponent<LayerBlockDragHandler>().Initialize(this, displayIndex, dragCursor);
+
         Image blockImage = block.AddComponent<Image>();
         blockImage.color = layerColour;
 
@@ -493,7 +497,6 @@ public class LayerControllerUI : MonoBehaviour
 
             textureInfoChanged = true;
 
-            //OnVisibilityChanged(textureIndex);
         });
 
         // Move up.
@@ -543,16 +546,6 @@ public class LayerControllerUI : MonoBehaviour
         {
             ZoomToLayer(textureIndex);
         });
-
-        // Drag handle.
-        Button dragButton = CreateIconButton(
-            row.transform,
-            "≡",
-            "Drag to reorder",
-            iconActiveColour
-        );
-
-        // Drag functionality will be implemented separately.
     }
 
     // ---------------------------------------------------------
@@ -1344,6 +1337,269 @@ public class LayerControllerUI : MonoBehaviour
                 new Vector2(12f, -20f);
         }
     }    
+
+private sealed class LayerBlockDragHandler : MonoBehaviour,
+    IBeginDragHandler, IDragHandler, IEndDragHandler
+{
+
+    Texture2D dragCursor;
+    private LayerControllerUI owner;
+    private int startIndex;
+    private bool dragging;
+
+    private RectTransform originalParent;
+    private RectTransform dragPlaceholder;
+    private int originalSiblingIndex;
+    private Vector3 pointerOffset;
+    private CanvasGroup dragCanvasGroup;
+    private bool addedCanvasGroup;
+    private bool originalBlocksRaycasts;
+
+    private PointerEventData cursorPointerData;
+    private readonly List<RaycastResult> cursorRaycastResults =
+        new List<RaycastResult>();
+    private bool dragCursorActive;
+
+    public void Initialize(LayerControllerUI owner, int displayIndex, Texture2D dragCursor)
+    {
+        this.owner = owner;
+        startIndex = displayIndex;
+        this.dragCursor = dragCursor;
+    }
+    private void Update()
+    {
+        if (dragging)
+        {
+            SetDragCursor(true);
+            return;
+        }
+
+        EventSystem eventSystem = EventSystem.current;
+        RectTransform block = transform as RectTransform;
+
+        if (eventSystem == null ||
+            !RectTransformUtility.RectangleContainsScreenPoint(
+                block,
+                Input.mousePosition,
+                GetEventCamera()))
+        {
+            SetDragCursor(false);
+            return;
+        }
+
+        if (cursorPointerData == null)
+            cursorPointerData = new PointerEventData(eventSystem);
+
+        cursorPointerData.position = Input.mousePosition;
+        cursorRaycastResults.Clear();
+        eventSystem.RaycastAll(cursorPointerData, cursorRaycastResults);
+
+        GameObject hitObject = cursorRaycastResults.Count > 0
+            ? cursorRaycastResults[0].gameObject
+            : null;
+
+        bool hitThisBlock = hitObject != null &&
+            (hitObject.transform == transform ||
+            hitObject.transform.IsChildOf(transform));
+
+        SetDragCursor(hitThisBlock && !IsControl(hitObject));
+    }
+
+    private Camera GetEventCamera()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+
+        return canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null
+            : canvas.worldCamera;
+    }
+
+    private void SetDragCursor(bool active)
+    {
+        if (dragCursorActive == active)
+            return;
+
+        Cursor.SetCursor(
+            active ? dragCursor : null,
+            active ? new Vector2(8f, 8f) : Vector2.zero,
+            CursorMode.Auto
+        );
+
+        dragCursorActive = active;
+    }
+    private bool IsControl(GameObject hoveredObject)
+    {
+        if (hoveredObject == null)
+            return false;
+
+        for (Transform current = hoveredObject.transform;
+            current != null && current != transform;
+            current = current.parent)
+        {
+                if (current.GetComponent<Button>() != null ||
+                current.GetComponent<Slider>() != null ||
+                current.GetComponent<InputField>() != null)
+                return true;
+        }
+
+        return false;
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (StartedOnControl(eventData.pointerPress))
+            return;
+
+        RectTransform block = transform as RectTransform;
+
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
+            block,
+            eventData.position,
+            eventData.pressEventCamera,
+            out Vector3 pointerWorldPosition))
+        {
+            pointerOffset = block.position - pointerWorldPosition;
+        }
+
+        originalParent = block.parent as RectTransform;
+        originalSiblingIndex = block.GetSiblingIndex();
+
+        CreatePlaceholder(block);
+        block.GetComponent<LayoutElement>().ignoreLayout = true;
+        block.SetParent(owner.transform, true);
+        block.SetAsLastSibling();
+
+        dragCanvasGroup = block.GetComponent<CanvasGroup>();
+        if (dragCanvasGroup == null)
+        {
+            dragCanvasGroup = block.gameObject.AddComponent<CanvasGroup>();
+            addedCanvasGroup = true;
+        }
+        else
+        {
+            originalBlocksRaycasts = dragCanvasGroup.blocksRaycasts;
+        }
+
+        dragCanvasGroup.blocksRaycasts = false;
+        dragging = true;
+        UpdateDraggedPosition(eventData);
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (dragging)
+            UpdateDraggedPosition(eventData);
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (!dragging)
+            return;
+
+        int targetIndex = FindNearestLayerIndex(eventData);
+        RestoreBlockToLayout();
+
+        if (targetIndex >= 0 && targetIndex != startIndex)
+            owner.MoveLayer(startIndex, targetIndex);
+    }
+
+    private void CreatePlaceholder(RectTransform block)
+    {
+        dragPlaceholder = owner.CreateUIObject(
+            "LayerBlockPlaceholder",
+            originalParent
+        ).GetComponent<RectTransform>();
+
+        LayoutElement sourceLayout = block.GetComponent<LayoutElement>();
+        LayoutElement placeholderLayout =
+            dragPlaceholder.gameObject.AddComponent<LayoutElement>();
+
+        placeholderLayout.minHeight = sourceLayout.minHeight;
+        placeholderLayout.preferredHeight = sourceLayout.preferredHeight;
+        placeholderLayout.flexibleHeight = sourceLayout.flexibleHeight;
+
+        dragPlaceholder.SetSiblingIndex(originalSiblingIndex);
+    }
+
+    private void UpdateDraggedPosition(PointerEventData eventData)
+    {
+        RectTransform block = transform as RectTransform;
+        RectTransform canvasRect = owner.transform as RectTransform;
+
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
+            canvasRect,
+            eventData.position,
+            eventData.pressEventCamera,
+            out Vector3 pointerWorldPosition))
+        {
+            block.position = pointerWorldPosition + pointerOffset;
+        }
+    }
+
+    private void RestoreBlockToLayout()
+    {
+        dragging = false;
+
+        RectTransform block = transform as RectTransform;
+        block.SetParent(originalParent, true);
+        block.GetComponent<LayoutElement>().ignoreLayout = false;
+        block.SetSiblingIndex(originalSiblingIndex);
+
+        if (dragPlaceholder != null)
+            Destroy(dragPlaceholder.gameObject);
+
+        if (addedCanvasGroup)
+            Destroy(dragCanvasGroup);
+        else if (dragCanvasGroup != null)
+            dragCanvasGroup.blocksRaycasts = originalBlocksRaycasts;
+
+        pointerOffset = Vector3.zero;
+    }
+
+    private bool StartedOnControl(GameObject pressedObject)
+    {
+        if (pressedObject == null)
+            return false;
+
+        for (Transform current = pressedObject.transform;
+             current != null && current != transform;
+             current = current.parent)
+        {
+            if (current.GetComponent<Button>() != null ||
+                current.GetComponent<Slider>() != null ||
+                current.GetComponent<InputField>() != null)
+                return true;
+        }
+
+        return false;
+    }
+
+    private int FindNearestLayerIndex(PointerEventData eventData)
+    {
+        int nearestIndex = -1;
+        float nearestDistance = float.MaxValue;
+        Camera camera = eventData.pressEventCamera;
+
+        for (int i = 0; i < owner.contentRect.childCount; i++)
+        {
+            RectTransform layer =
+                owner.contentRect.GetChild(i) as RectTransform;
+
+            Vector3 center = layer.TransformPoint(layer.rect.center);
+            Vector2 screenCenter =
+                RectTransformUtility.WorldToScreenPoint(camera, center);
+
+            float distance = Mathf.Abs(eventData.position.y - screenCenter.y);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearestIndex = i;
+            }
+        }
+
+        return nearestIndex;
+    }
+}
     private sealed class ResizeHandle : MonoBehaviour,
         IPointerEnterHandler, IPointerExitHandler,
         IBeginDragHandler, IDragHandler, IEndDragHandler

@@ -33,7 +33,7 @@ namespace ProceduralMeshes {
 		GameObject uiController;
 
 		public Texture2D resizeCursor;
-
+		public Texture2D dragCursor;
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
 		string oldProjectName;
@@ -126,7 +126,8 @@ namespace ProceduralMeshes {
 				textureNames,
 				numberOfTextures,
 				mainCamera,
-				resizeCursor
+				resizeCursor,
+				dragCursor
 			);
 
 			return canvasObject;
