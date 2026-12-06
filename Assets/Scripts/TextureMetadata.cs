@@ -17,6 +17,7 @@ namespace ProceduralMeshes {
         public List<string> textureNames;
         public List<float4> textureScopes;
         public List<int4> levelRanges = new List<int4>();
+        public List<bool> coverageMatrix;
 
         public void LoadMetadataFolder(string projectName) {
             string textureMetadataPattern = $"texture*metadata.json";
@@ -46,6 +47,7 @@ namespace ProceduralMeshes {
                 texturesMetadata.levelRanges[i+3]
             ));
         }
+        coverageMatrix = new List<bool>(texturesMetadata.coverageMatrix);
         }
 	}
 
@@ -85,6 +87,8 @@ namespace ProceduralMeshes {
     {
         public int[] levelRanges;
 
+        public bool[] coverageMatrix;
+
         public void TextureFamilyLoadMetadata(TextAsset metadataAsset) {
             TextureFamilyLoadMetadataJson(metadataAsset.text);
         }
@@ -96,6 +100,7 @@ namespace ProceduralMeshes {
         private void TextureFamilyLoadMetadataJson(string json) {
             TextureFamilyMetadata metadata = JsonUtility.FromJson<TextureFamilyMetadata>(json);
             levelRanges = metadata.levelRanges;
+            coverageMatrix = metadata.coverageMatrix;
         }
 
 

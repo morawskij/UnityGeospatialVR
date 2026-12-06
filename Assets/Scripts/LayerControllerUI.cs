@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
+using Unity.Mathematics;
+
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -18,8 +20,10 @@ public class LayerControllerUI : MonoBehaviour
     public List<int> textureOrder;
     public List<bool> visibilityToggles;
     public List<bool> trueVisibilityToggles;
+    public List<bool> obscurationVisibilityToggles;
     public List<float> textureOpacities;
     public List<string> textureNames;
+    public List<bool> coverageMatrix;
     int numberOfTextures;
     public Camera mainCamera;
 
@@ -50,22 +54,59 @@ public class LayerControllerUI : MonoBehaviour
 
     private TooltipUI tooltip;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D dragCursor)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<bool> coverageMatrix, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D dragCursor)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
         this.visibilityToggles = visibilityToggles;
         this.trueVisibilityToggles = new List<bool>(visibilityToggles);
+        this.obscurationVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;
         this.textureNames = textureNames;
+        this.coverageMatrix = coverageMatrix;
         this.mainCamera = mainCamera;
         this.oldPanelWidth = panelWidth;
         this.oldThumbnailSize = thumbnailSize;
         this.oldTitleHeight = titleHeight;
         this.numberOfTextures = numberOfTextures;
+        DetermineObscurationWithoutPriorKnowledge();
         this.resizeCursor = resizeCursor;
         this.dragCursor = dragCursor;
         GenerateUI();
+    }
+
+    public void DetermineObscurationWithoutPriorKnowledge()
+    {
+        int2 forInitial = DetermineInitialObscurer();
+        DetermineObscuration(forInitial.x,forInitial.y);        
+    }
+
+    public int2 DetermineInitialObscurer()
+    {
+        int i = numberOfTextures-1;
+        int ind = 0;
+        for (i=numberOfTextures-1; i>=0; i--)
+        {
+            ind = textureOrder[i];
+            if (textureOpacities[ind] >= 1f && trueVisibilityToggles[ind])
+            {
+                break;
+            }
+        }    
+        return new int2(ind,numberOfTextures-i-1);
+    }
+
+    public void DetermineObscuration(int textureIndex, int displayIndex)
+    {
+        int thresholder = numberOfTextures-1-displayIndex;
+        for (int i=numberOfTextures-1; i>=0; i--)
+        {
+            int ind = textureOrder[i];
+            bool oldToggle = visibilityToggles[ind];
+            obscurationVisibilityToggles[ind]=!coverageMatrix[numberOfTextures*textureIndex+ind] || i>=thresholder;
+            visibilityToggles[ind] = trueVisibilityToggles[ind] && textureOpacities[ind]>0f && obscurationVisibilityToggles[ind];
+            textureToggleChanged = oldToggle!=visibilityToggles[ind];  
+        }
     }
 
     public bool ReportTextureInfoChanged()
@@ -487,13 +528,18 @@ public class LayerControllerUI : MonoBehaviour
                 !trueVisibilityToggles[textureIndex];
 
             bool oldToggle = visibilityToggles[textureIndex];
-            visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f;
+            visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f && obscurationVisibilityToggles[textureIndex];
             textureToggleChanged = oldToggle!=visibilityToggles[textureIndex]; 
-
+            
             UpdateEyeButton(
                 eyeButton,
                 trueVisibilityToggles[textureIndex]
             );
+
+            if (textureOpacities[textureIndex] >= 1f)
+            {
+                DetermineObscurationWithoutPriorKnowledge();
+            }
 
             textureInfoChanged = true;
 
@@ -662,10 +708,24 @@ public class LayerControllerUI : MonoBehaviour
     }
     private void OnOpacityChanged(int textureIndex, float value)
     {
+        float oldValue = textureOpacities[textureIndex];
         textureOpacities[textureIndex] = value;
         bool oldToggle = visibilityToggles[textureIndex];
-        visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f;
-        textureToggleChanged = oldToggle!=visibilityToggles[textureIndex]; 
+        if (oldValue >= 1f)
+        {
+            DetermineObscurationWithoutPriorKnowledge();
+        }
+        else if (value >= 1f)
+        {
+            DetermineObscuration(textureIndex, numberOfTextures - 1 - textureOrder[textureIndex]);
+        }
+        else
+        {
+            visibilityToggles[textureIndex] = trueVisibilityToggles[textureIndex] && textureOpacities[textureIndex]>0f && obscurationVisibilityToggles[textureIndex];
+            textureToggleChanged = oldToggle!=visibilityToggles[textureIndex];            
+        }
+
+
     }
 
     // ---------------------------------------------------------
@@ -1127,6 +1187,21 @@ public class LayerControllerUI : MonoBehaviour
         textureOrder.RemoveAt(numberOfTextures-1-fromIndex);
         textureOrder.Insert(numberOfTextures-1-toIndex, textureID);
         textureInfoChanged = true;
+        if (textureOpacities[textureOrder[toIndex]] >= 1f)
+        {
+            DetermineObscuration(textureID,toIndex);
+        }
+        else if (!obscurationVisibilityToggles[textureID])
+        {
+            obscurationVisibilityToggles[textureID] = true;
+            for (int i=numberOfTextures-1; i>toIndex; i--)
+            {
+                bool oldToggle = visibilityToggles[textureID];
+                obscurationVisibilityToggles[textureID] = obscurationVisibilityToggles[textureID] || (textureOpacities[textureOrder[i]]>=1f && !coverageMatrix[numberOfTextures*textureOrder[i]+textureID]);   
+                visibilityToggles[textureID] = trueVisibilityToggles[textureID] && textureOpacities[textureID]>0f && obscurationVisibilityToggles[textureID];     
+                textureToggleChanged = oldToggle != visibilityToggles[textureID];       
+            }
+        }
         RefreshLayerBlocks();
     }
 

@@ -37,6 +37,7 @@ namespace ProceduralMeshes {
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
 		string oldProjectName;
+		public List<bool> coverageMatrix;
 		public List<int4> levelRanges;
 		public List<int4> oldTileRanges = new List<int4>();		
 
@@ -86,6 +87,7 @@ namespace ProceduralMeshes {
 			List<bool> visibilityToggles,
 			List<float> textureOpacities,
 			List<string> textureNames,
+			List<bool> coverageMatrix,
 			int numberOfTextures,
 			Camera mainCamera
 			)
@@ -124,6 +126,7 @@ namespace ProceduralMeshes {
 				visibilityToggles,
 				textureOpacities,
 				textureNames,
+				coverageMatrix,
 				numberOfTextures,
 				mainCamera,
 				resizeCursor,
@@ -316,6 +319,7 @@ namespace ProceduralMeshes {
 			textureVisibilityToggles = new List<bool>();
 			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
 			levelRanges = texturesInfo.levelRanges;
+			coverageMatrix = texturesInfo.coverageMatrix;
 			maximumDescentLevel = pyramidLevels;
 			if (texturePyramidLevels != null) {
 				foreach (int textureLevel in texturePyramidLevels) {
@@ -326,7 +330,7 @@ namespace ProceduralMeshes {
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
 			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
-			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, numberOfTextures, mainCamera);
+			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
 		}
 
 		public struct TileID {
