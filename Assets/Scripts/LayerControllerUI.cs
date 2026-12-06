@@ -37,7 +37,10 @@ public class LayerControllerUI : MonoBehaviour
     public int oldThumbnailSize;
 
     public Texture2D resizeCursor;
+    public Texture2D grabCursor;
     public Texture2D dragCursor;
+
+    public List<Texture2D> iconTextures;
 
     [Header("Colours")]
     public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
@@ -54,7 +57,9 @@ public class LayerControllerUI : MonoBehaviour
 
     private TooltipUI tooltip;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<bool> coverageMatrix, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D dragCursor)
+    private bool blockDraggingInProgress = false;
+
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<bool> coverageMatrix, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
@@ -71,7 +76,9 @@ public class LayerControllerUI : MonoBehaviour
         this.numberOfTextures = numberOfTextures;
         DetermineObscurationWithoutPriorKnowledge();
         this.resizeCursor = resizeCursor;
+        this.grabCursor = grabCursor;  
         this.dragCursor = dragCursor;
+        this.iconTextures = iconTextures;
         GenerateUI();
     }
 
@@ -393,7 +400,7 @@ public class LayerControllerUI : MonoBehaviour
             contentRect
         );
 
-        block.AddComponent<LayerBlockDragHandler>().Initialize(this, displayIndex, dragCursor);
+        block.AddComponent<LayerBlockDragHandler>().Initialize(this, displayIndex, dragCursor, grabCursor);
 
         Image blockImage = block.AddComponent<Image>();
         blockImage.color = layerColour;
@@ -503,23 +510,20 @@ public class LayerControllerUI : MonoBehaviour
         HorizontalLayoutGroup rowGroup =
             row.AddComponent<HorizontalLayoutGroup>();
 
-        rowGroup.spacing = 3f;
+        rowGroup.spacing = 7f;
         rowGroup.childAlignment = TextAnchor.MiddleLeft;
 
-        rowGroup.childControlWidth = false;
+        rowGroup.childControlWidth = true;
         rowGroup.childControlHeight = true;
 
         rowGroup.childForceExpandWidth = false;
-        rowGroup.childForceExpandHeight = true;
+        rowGroup.childForceExpandHeight = false;
 
         // Visibility.
         Button eyeButton = CreateIconButton(
             row.transform,
-            trueVisibilityToggles[textureIndex] ? "●" : "○",
-            "Toggle layer visibility",
-            trueVisibilityToggles[textureIndex]
-                ? iconActiveColour
-                : iconInactiveColour
+            trueVisibilityToggles[textureIndex] ? iconTextures[0] : iconTextures[1],
+            "Toggle layer visibility"
         );
 
         eyeButton.onClick.AddListener(() =>
@@ -548,12 +552,20 @@ public class LayerControllerUI : MonoBehaviour
         // Move up.
         Button upButton = CreateIconButton(
             row.transform,
-            "↑",
-            "Move layer up",
-            displayIndex == 0
-                ? iconInactiveColour
-                : iconActiveColour
+            iconTextures[2],
+            "Move layer up"
         );
+
+        if (displayIndex >0)
+        {
+            upButton.interactable = true;
+        }
+        else
+        {
+            upButton.interactable = false;
+            RawImage icon = upButton.GetComponentInChildren<RawImage>();
+            icon.color = new Color(0.4f, 0.4f, 0.4f, 0.75f);
+        }
 
         upButton.interactable = displayIndex > 0;
 
@@ -565,15 +577,20 @@ public class LayerControllerUI : MonoBehaviour
         // Move down.
         Button downButton = CreateIconButton(
             row.transform,
-            "↓",
-            "Move layer down",
-            displayIndex == textureOrder.Count - 1
-                ? iconInactiveColour
-                : iconActiveColour
+            iconTextures[3],
+            "Move layer down"
         );
 
-        downButton.interactable =
-            displayIndex < textureOrder.Count - 1;
+        if (displayIndex < textureOrder.Count - 1)
+        {
+            downButton.interactable = true;
+        }
+        else
+        {
+            downButton.interactable = false;
+            RawImage icon = downButton.GetComponentInChildren<RawImage>();
+            icon.color = new Color(0.4f, 0.4f, 0.4f, 0.75f);
+        }
 
         downButton.onClick.AddListener(() =>
         {
@@ -583,9 +600,8 @@ public class LayerControllerUI : MonoBehaviour
         // Zoom to layer.
         Button zoomButton = CreateIconButton(
             row.transform,
-            "⌕",
-            "Zoom to layer",
-            iconActiveColour
+            iconTextures[4],
+            "Zoom to layer"
         );
 
         zoomButton.onClick.AddListener(() =>
@@ -923,52 +939,47 @@ public class LayerControllerUI : MonoBehaviour
 
     private Button CreateIconButton(
         Transform parent,
-        string symbol,
-        string tooltipText,
-        Color iconColour)
+        Texture2D iconTexture,
+        string tooltipText)
     {
         GameObject buttonObject = CreateUIObject(
-            symbol,
+            "IconButton",
             parent
         );
 
-        Image buttonBackground =
-            buttonObject.AddComponent<Image>();
+        Image buttonBackground = buttonObject.AddComponent<Image>();
+        buttonBackground.color = new Color(0.5f, 0.5f, 0.5f, 1f);
 
-        buttonBackground.color =
-            new Color(0f, 0f, 0f, 0f);
+        Outline border = buttonObject.AddComponent<Outline>();
+        border.effectColor = new Color(1f, 1f, 1f, 0.18f);
+        border.effectDistance = new Vector2(2f, 2f);
+        border.useGraphicAlpha = true;
 
-        Button button =
-            buttonObject.AddComponent<Button>();
+        Shadow shadow = buttonObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+        shadow.effectDistance = new Vector2(0f, -2f);
+        shadow.useGraphicAlpha = true;
 
+        Button button = buttonObject.AddComponent<Button>();
         button.targetGraphic = buttonBackground;
 
-        LayoutElement layout =
-            buttonObject.AddComponent<LayoutElement>();
+        LayoutElement layout = buttonObject.AddComponent<LayoutElement>();
+        //layout.preferredWidth = 16f;
+        //layout.minWidth = 16f;
+        layout.preferredHeight = 32f;
+        layout.preferredWidth = 32f;
 
-        layout.preferredWidth = 26f;
-        layout.minWidth = 26f;
+        RawImage icon = CreateUIObject("Icon", buttonObject.transform)
+            .AddComponent<RawImage>();
 
-        layout.preferredHeight = 26f;
+        icon.texture = iconTexture;
+        icon.raycastTarget = false;
 
-        Text icon = CreateText(
-            "Icon",
-            buttonObject.transform,
-            symbol,
-            18,
-            FontStyle.Bold,
-            TextAnchor.MiddleCenter
-        );
-
-        icon.color = iconColour;
-
-        RectTransform iconRect =
-            icon.GetComponent<RectTransform>();
-
+        RectTransform iconRect = icon.rectTransform;
         iconRect.anchorMin = Vector2.zero;
         iconRect.anchorMax = Vector2.one;
-        iconRect.offsetMin = Vector2.zero;
-        iconRect.offsetMax = Vector2.zero;
+        iconRect.offsetMin = new Vector2(3f, 3f);
+        iconRect.offsetMax = new Vector2(-3f, -3f);
 
         AddTooltip(buttonObject, tooltipText);
 
@@ -979,16 +990,12 @@ public class LayerControllerUI : MonoBehaviour
         Button button,
         bool visible)
     {
-        Text icon = button.GetComponentInChildren<Text>();
+        RawImage icon = button.GetComponentInChildren<RawImage>();
 
         if (icon == null)
             return;
 
-        icon.text = visible ? "●" : "○";
-
-        icon.color = visible
-            ? iconActiveColour
-            : iconInactiveColour;
+        icon.texture = iconTextures[visible ? 0 : 1];
     }
 
     // ---------------------------------------------------------
@@ -1418,9 +1425,9 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
 {
 
     Texture2D dragCursor;
+    Texture2D grabCursor;
     private LayerControllerUI owner;
     private int startIndex;
-    private bool dragging;
 
     private RectTransform originalParent;
     private RectTransform dragPlaceholder;
@@ -1433,19 +1440,20 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
     private PointerEventData cursorPointerData;
     private readonly List<RaycastResult> cursorRaycastResults =
         new List<RaycastResult>();
-    private bool dragCursorActive;
+    private int cursorState;
 
-    public void Initialize(LayerControllerUI owner, int displayIndex, Texture2D dragCursor)
+    public void Initialize(LayerControllerUI owner, int displayIndex, Texture2D dragCursor, Texture2D grabCursor)
     {
         this.owner = owner;
         startIndex = displayIndex;
         this.dragCursor = dragCursor;
+        this.grabCursor = grabCursor;
     }
     private void Update()
     {
-        if (dragging)
+        if (owner.blockDraggingInProgress)
         {
-            SetDragCursor(true);
+            SetDragCursor(2);
             return;
         }
 
@@ -1458,7 +1466,7 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
                 Input.mousePosition,
                 GetEventCamera()))
         {
-            SetDragCursor(false);
+            SetDragCursor(0);
             return;
         }
 
@@ -1477,7 +1485,7 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
             (hitObject.transform == transform ||
             hitObject.transform.IsChildOf(transform));
 
-        SetDragCursor(hitThisBlock && !IsControl(hitObject));
+        SetDragCursor(hitThisBlock && !IsControl(hitObject) ? 1 : 0);
     }
 
     private Camera GetEventCamera()
@@ -1489,19 +1497,27 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
             : canvas.worldCamera;
     }
 
-    private void SetDragCursor(bool active)
+    private void SetDragCursor(int state)
     {
-        if (dragCursorActive == active)
+        if (cursorState == state)
             return;
 
-        Cursor.SetCursor(
-            active ? dragCursor : null,
-            active ? new Vector2(8f, 8f) : Vector2.zero,
-            CursorMode.Auto
-        );
+        if (state == 1)
+        {
+            Cursor.SetCursor(grabCursor, new Vector2(8f, 8f), CursorMode.Auto);
+        }
+        else if (state == 2)
+        {
+            Cursor.SetCursor(dragCursor, new Vector2(8f, 8f), CursorMode.Auto);
+        }
+        else
+        {
+            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+        }
 
-        dragCursorActive = active;
+        cursorState = state;
     }
+
     private bool IsControl(GameObject hoveredObject)
     {
         if (hoveredObject == null)
@@ -1556,19 +1572,19 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
         }
 
         dragCanvasGroup.blocksRaycasts = false;
-        dragging = true;
+        owner.blockDraggingInProgress = true;
         UpdateDraggedPosition(eventData);
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (dragging)
+        if (owner.blockDraggingInProgress)
             UpdateDraggedPosition(eventData);
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (!dragging)
+        if (!owner.blockDraggingInProgress)
             return;
 
         int targetIndex = FindNearestLayerIndex(eventData);
@@ -1613,7 +1629,7 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
 
     private void RestoreBlockToLayout()
     {
-        dragging = false;
+        owner.blockDraggingInProgress = false;
 
         RectTransform block = transform as RectTransform;
         block.SetParent(originalParent, true);

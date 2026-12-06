@@ -33,6 +33,7 @@ namespace ProceduralMeshes {
 		GameObject uiController;
 
 		public Texture2D resizeCursor;
+		public Texture2D grabCursor;
 		public Texture2D dragCursor;
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
@@ -66,6 +67,8 @@ namespace ProceduralMeshes {
 		List<string> toBeRemoved = default;
 		bool texturesMoreDetailedThanTopography;
 		Dictionary<TileID,GameObject> tileObjects = new Dictionary<TileID,GameObject>();
+
+		public List<Texture2D> iconTextures;
 
 		void Awake () {
 			oldTileRanges.Add(new int4(0,0,0,0));
@@ -130,7 +133,9 @@ namespace ProceduralMeshes {
 				numberOfTextures,
 				mainCamera,
 				resizeCursor,
-				dragCursor
+				grabCursor,
+				dragCursor,
+				iconTextures
 			);
 
 			return canvasObject;
