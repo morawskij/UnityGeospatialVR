@@ -1181,6 +1181,7 @@ public class LayerControllerUI : MonoBehaviour
         int fromIndex,
         int toIndex)
     {
+        Debug.Log(new int2(fromIndex,toIndex));
         if (fromIndex < 0 ||
             fromIndex >= textureOrder.Count ||
             toIndex < 0 ||
@@ -1193,8 +1194,9 @@ public class LayerControllerUI : MonoBehaviour
 
         textureOrder.RemoveAt(numberOfTextures-1-fromIndex);
         textureOrder.Insert(numberOfTextures-1-toIndex, textureID);
+        Debug.Log(new int4(textureOrder[0],textureOrder[1],textureOrder[2],textureOrder[3]));
         textureInfoChanged = true;
-        if (textureOpacities[textureOrder[toIndex]] >= 1f)
+        if (textureOpacities[textureOrder[numberOfTextures-1-toIndex]] >= 1f)
         {
             DetermineObscuration(textureID,toIndex);
         }
@@ -1203,6 +1205,7 @@ public class LayerControllerUI : MonoBehaviour
             obscurationVisibilityToggles[textureID] = true;
             for (int i=numberOfTextures-1; i>toIndex; i--)
             {
+                textureID = textureOrder[i];
                 bool oldToggle = visibilityToggles[textureID];
                 obscurationVisibilityToggles[textureID] = obscurationVisibilityToggles[textureID] || (textureOpacities[textureOrder[i]]>=1f && !coverageMatrix[numberOfTextures*textureOrder[i]+textureID]);   
                 visibilityToggles[textureID] = trueVisibilityToggles[textureID] && textureOpacities[textureID]>0f && obscurationVisibilityToggles[textureID];     
@@ -1210,6 +1213,14 @@ public class LayerControllerUI : MonoBehaviour
             }
         }
         RefreshLayerBlocks();
+        for (int i=numberOfTextures-1; i>-1; i--)
+        {
+            int ind = textureOrder[i];
+            Debug.Log(textureNames[ind]);
+            Debug.Log(visibilityToggles[ind]);
+            Debug.Log(trueVisibilityToggles[ind]);
+            Debug.Log(obscurationVisibilityToggles[ind]);
+        }
     }
 
     private void ZoomToLayer(int textureIndex)
