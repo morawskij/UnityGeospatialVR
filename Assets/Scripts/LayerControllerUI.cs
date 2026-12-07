@@ -57,7 +57,7 @@ public class LayerControllerUI : MonoBehaviour
     private ScrollRect layerScrollRect;
 
     private TooltipUI tooltip;
-
+    private GameObject restorePanelButton;
     private bool blockDraggingInProgress = false;
 
     public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<bool> coverageMatrix, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures)
@@ -179,8 +179,13 @@ public class LayerControllerUI : MonoBehaviour
         externalLayout.childControlWidth = true;
         externalLayout.childForceExpandWidth = false;
 
+        Transform oldRestoreButton = transform.Find("TextureLayersRestoreButton");
+        if (oldRestoreButton != null)
+            Destroy(oldRestoreButton.gameObject);
+
         CreateUIPanelWithoutTheResizeHandle(panel.transform);
         CreateResizeHandle(panel.transform, resizeCursor);
+        CreateRestorePanelButton(transform, panel);
     }
 
     private void CreateUIPanelWithoutTheResizeHandle(Transform parent)
@@ -271,8 +276,101 @@ public class LayerControllerUI : MonoBehaviour
         titleRect.anchorMin = new Vector2(0f, 0f);
         titleRect.anchorMax = new Vector2(1f, 1f);
         titleRect.offsetMin = new Vector2(12f, 0f);
-        titleRect.offsetMax = new Vector2(-12f, 0f);
+        titleRect.offsetMax = new Vector2(-52f, 0f);
+
+        Button minimizeButton = CreateRoundedTextButton(
+            "MinimizePanelButton",
+            header.transform,
+            "-"
+        );
+
+        RectTransform minimizeRect = minimizeButton.GetComponent<RectTransform>();
+        minimizeRect.anchorMin = new Vector2(1f, 0.5f);
+        minimizeRect.anchorMax = new Vector2(1f, 0.5f);
+        minimizeRect.pivot = new Vector2(1f, 0.5f);
+        minimizeRect.anchoredPosition = new Vector2(-12f, 0f);
+
+        minimizeButton.onClick.AddListener(() =>
+        {
+            parent.parent.gameObject.SetActive(false);
+            restorePanelButton.SetActive(true);
+        });
     }
+    private Button CreateRoundedTextButton(
+        string objectName,
+        Transform parent,
+        string label)
+    {
+        GameObject buttonObject = CreateUIObject(objectName, parent);
+
+        Image background = buttonObject.AddComponent<Image>();
+        background.sprite =
+            Resources.Load<Sprite>("UI/RoundedButton");
+        background.type = Image.Type.Sliced;
+        background.color = label.Length == 1 ? new Color(0.4f, 0.4f, 0.4f, 1f) : headerColour;
+
+        Button button = buttonObject.AddComponent<Button>();
+        button.targetGraphic = background;
+
+        LayoutElement layout = buttonObject.AddComponent<LayoutElement>();
+
+        Text text = CreateText(
+            "Label",
+            buttonObject.transform,
+            label,
+            25,
+            FontStyle.Bold,
+            TextAnchor.MiddleCenter
+        );
+
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+        layout.minWidth = label.Length > 1 ? text.preferredWidth + 40f : text.preferredWidth + 24f;
+        layout.preferredWidth = layout.minWidth;
+        layout.minHeight = label.Length > 1 ? text.preferredHeight + 15f : text.preferredHeight + 2f;
+        layout.preferredHeight = layout.minHeight;
+
+        RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+        buttonRect.sizeDelta = new Vector2(
+            layout.preferredWidth,
+            layout.preferredHeight
+        );
+
+        RectTransform textRect = text.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        return button;
+    }
+
+    private void CreateRestorePanelButton(Transform parent, GameObject panel)
+    {
+        Button restoreButton = CreateRoundedTextButton(
+            "TextureLayersRestoreButton",
+            parent,
+            "Texture layers"
+        );
+
+        restorePanelButton = restoreButton.gameObject;
+
+        RectTransform restoreRect = restoreButton.GetComponent<RectTransform>();
+        restoreRect.anchorMin = new Vector2(0f, 1f);
+        restoreRect.anchorMax = new Vector2(0f, 1f);
+        restoreRect.pivot = new Vector2(0f, 1f);
+        restoreRect.anchoredPosition = new Vector2(12f, -12f);
+
+        restoreButton.onClick.AddListener(() =>
+        {
+            panel.SetActive(true);
+            restorePanelButton.SetActive(false);
+            RefreshLayerBlocks();
+        });
+
+        restorePanelButton.SetActive(false);
+    }
+
 
     // ---------------------------------------------------------
     // SCROLL VIEW
@@ -650,6 +748,18 @@ public class LayerControllerUI : MonoBehaviour
         {
             ZoomToLayer(textureIndex);
         });
+
+        // Change texture properties.
+        Button changePropertiesButton = CreateIconButton(
+            row.transform,
+            "Configure",
+            "Change texture properties"
+        );
+
+        changePropertiesButton.onClick.AddListener(() =>
+        {
+            ChangeTextureProperties(textureIndex);
+        });        
     }
 
     // ---------------------------------------------------------
@@ -1028,6 +1138,65 @@ public class LayerControllerUI : MonoBehaviour
         return button;
     }
 
+    private Button CreateIconButton(
+        Transform parent,
+        string symbol,
+        string tooltipText)
+    {
+        GameObject buttonObject = CreateUIObject(
+            symbol,
+            parent
+        );
+
+        Image buttonBackground = buttonObject.AddComponent<Image>();
+        buttonBackground.color = new Color(0.3f, 0.3f, 0.3f, 1f);
+
+        Outline border = buttonObject.AddComponent<Outline>();
+        border.effectColor = new Color(1f, 1f, 1f, 0.18f);
+        border.effectDistance = new Vector2(2f, 2f);
+        border.useGraphicAlpha = true;
+
+        Shadow shadow = buttonObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+        shadow.effectDistance = new Vector2(0f, -2f);
+        shadow.useGraphicAlpha = true;
+
+        Button button =
+            buttonObject.AddComponent<Button>();
+
+        button.targetGraphic = buttonBackground;
+
+        LayoutElement layout =
+            buttonObject.AddComponent<LayoutElement>();
+
+        layout.preferredHeight = 32f;
+
+        Text icon = CreateText(
+            "Icon",
+            buttonObject.transform,
+            symbol,
+            20,
+            FontStyle.Bold,
+            TextAnchor.MiddleCenter
+        );
+
+        layout.preferredWidth = Mathf.Ceil(icon.preferredWidth) + 12f;
+        layout.minWidth = layout.preferredWidth;
+
+        RectTransform iconRect =
+            icon.GetComponent<RectTransform>();
+
+        iconRect.anchorMin = Vector2.zero;
+        iconRect.anchorMax = Vector2.one;
+        iconRect.offsetMin = Vector2.zero;
+        iconRect.offsetMax = Vector2.zero;
+
+        AddTooltip(buttonObject, tooltipText);
+
+        return button;
+    }
+
+
     private void UpdateEyeButton(
         Button button,
         bool visible)
@@ -1259,6 +1428,12 @@ public class LayerControllerUI : MonoBehaviour
     {
         // TODO:
         // Implement camera movement / ZoomToLayer functionality.
+    }
+
+    private void ChangeTextureProperties(int textureIndex)
+    {
+        // TODO:
+        // Implement texture property modification functionality.
     }
 
     // ---------------------------------------------------------
