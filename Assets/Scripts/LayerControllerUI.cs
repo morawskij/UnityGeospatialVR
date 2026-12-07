@@ -733,7 +733,7 @@ public class LayerControllerUI : MonoBehaviour
         }
         else if (value >= 1f)
         {
-            DetermineObscuration(textureIndex, numberOfTextures - 1 - textureOrder[textureIndex]);
+            DetermineObscuration(textureIndex, numberOfTextures - 1 - textureOrder.IndexOf(textureIndex));
         }
         else
         {
@@ -1181,7 +1181,6 @@ public class LayerControllerUI : MonoBehaviour
         int fromIndex,
         int toIndex)
     {
-        Debug.Log(new int2(fromIndex,toIndex));
         if (fromIndex < 0 ||
             fromIndex >= textureOrder.Count ||
             toIndex < 0 ||
@@ -1194,7 +1193,6 @@ public class LayerControllerUI : MonoBehaviour
 
         textureOrder.RemoveAt(numberOfTextures-1-fromIndex);
         textureOrder.Insert(numberOfTextures-1-toIndex, textureID);
-        Debug.Log(new int4(textureOrder[0],textureOrder[1],textureOrder[2],textureOrder[3]));
         textureInfoChanged = true;
         if (textureOpacities[textureOrder[numberOfTextures-1-toIndex]] >= 1f)
         {
@@ -1213,14 +1211,6 @@ public class LayerControllerUI : MonoBehaviour
             }
         }
         RefreshLayerBlocks();
-        for (int i=numberOfTextures-1; i>-1; i--)
-        {
-            int ind = textureOrder[i];
-            Debug.Log(textureNames[ind]);
-            Debug.Log(visibilityToggles[ind]);
-            Debug.Log(trueVisibilityToggles[ind]);
-            Debug.Log(obscurationVisibilityToggles[ind]);
-        }
     }
 
     private void ZoomToLayer(int textureIndex)

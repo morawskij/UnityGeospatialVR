@@ -102,9 +102,9 @@ namespace ProceduralMeshes {
 			Canvas canvas = canvasObject.AddComponent<Canvas>();
 
 			// Configure Canvas
-			canvas.renderMode = RenderMode.ScreenSpaceCamera;
-			canvas.worldCamera = mainCamera;
-			canvas.planeDistance = 1f;
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			//canvas.worldCamera = mainCamera;
+			//canvas.planeDistance = 1f;
 			canvas.sortingOrder = 10;
 
 			// Add CanvasScaler
