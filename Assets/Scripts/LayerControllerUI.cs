@@ -54,6 +54,7 @@ public class LayerControllerUI : MonoBehaviour
     public bool textureToggleChanged = false;
     private RectTransform panelRect;
     private RectTransform contentRect;
+    private ScrollRect layerScrollRect;
 
     private TooltipUI tooltip;
 
@@ -292,6 +293,7 @@ public class LayerControllerUI : MonoBehaviour
 
         ScrollRect scrollRect =
             scrollObject.AddComponent<ScrollRect>();
+        layerScrollRect = scrollRect;
 
         scrollRect.horizontal = false;
         scrollRect.vertical = true;
@@ -356,12 +358,52 @@ public class LayerControllerUI : MonoBehaviour
         fitter.verticalFit =
             ContentSizeFitter.FitMode.PreferredSize;
 
-        scrollRect.viewport = viewportRect;
-        scrollRect.content = contentRect;
+        layerScrollRect.viewport = viewportRect;
+        layerScrollRect.content = contentRect;
 
         // Create layer blocks in textureOrder order.
         RefreshLayerBlocks();
     }
+
+    private void AutoScrollWhileDragging(PointerEventData eventData)
+    {
+        if (layerScrollRect == null || layerScrollRect.viewport == null)
+            return;
+
+        RectTransform viewport = layerScrollRect.viewport;
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            viewport,
+            eventData.position,
+            eventData.pressEventCamera,
+            out Vector2 localPosition))
+            return;
+
+        const float edgeSize = 45f;
+        const float scrollSpeed = 10f;
+
+        float direction = 0f;
+
+        float distanceFromTop = viewport.rect.yMax - localPosition.y;
+        float distanceFromBottom = localPosition.y - viewport.rect.yMin;
+
+        if (distanceFromTop < edgeSize)
+        {
+            direction = 1f;
+        }
+        else if (distanceFromBottom < edgeSize)
+        {
+            direction = -1f;
+        }
+
+        if (direction != 0f)
+        {
+            layerScrollRect.verticalNormalizedPosition = Mathf.Clamp01(
+                layerScrollRect.verticalNormalizedPosition +
+                direction * scrollSpeed * Time.unscaledDeltaTime
+            );
+        }
+    }    
 
     // ---------------------------------------------------------
     // LAYER BLOCK GENERATION
@@ -1580,7 +1622,10 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
     public void OnDrag(PointerEventData eventData)
     {
         if (owner.blockDraggingInProgress)
+        {
+            owner.AutoScrollWhileDragging(eventData);
             UpdateDraggedPosition(eventData);
+        }
     }
 
     public void OnEndDrag(PointerEventData eventData)
