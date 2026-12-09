@@ -1491,7 +1491,7 @@ public class LayerControllerUI : MonoBehaviour
             "TooltipText",
             tooltipObject.transform,
             "",
-            12,
+            18,
             FontStyle.Normal,
             TextAnchor.MiddleCenter
         );
@@ -1499,8 +1499,12 @@ public class LayerControllerUI : MonoBehaviour
         RectTransform textRect =
             text.GetComponent<RectTransform>();
 
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
         textRect.offsetMin = new Vector2(5f, 2f);
         textRect.offsetMax = new Vector2(-5f, -2f);
+
+        background.raycastTarget = false;
 
         tooltipObject.SetActive(false);
 
@@ -1550,6 +1554,7 @@ public class LayerControllerUI : MonoBehaviour
 
         exit.callback.AddListener(eventData =>
         {
+            enter.callback.RemoveAllListeners();
             tooltip.Hide();
         });
 
@@ -1625,6 +1630,7 @@ public class LayerControllerUI : MonoBehaviour
         {
             tooltipText.text = message;
             gameObject.SetActive(true);
+            transform.SetAsLastSibling();
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(
                 tooltipRect
@@ -1661,8 +1667,11 @@ public class LayerControllerUI : MonoBehaviour
                 out localPosition
             );
 
-            tooltipRect.anchoredPosition = localPosition +
-                new Vector2(12f, -20f);
+            tooltipRect.localPosition = new Vector3(
+                localPosition.x + 12f,
+                localPosition.y - 20f,
+                tooltipRect.localPosition.z
+            );
         }
     }    
 
