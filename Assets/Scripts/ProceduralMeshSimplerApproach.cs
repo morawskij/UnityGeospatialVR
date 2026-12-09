@@ -59,6 +59,7 @@ namespace ProceduralMeshes {
 	    List<bool> textureVisibilityToggles;
         List<string> textureNames;
 		List<float4> textureScopes;
+		List<float3> textureCenters;
 		int numberOfTextures;
 		int maximumDescentLevel;
 		Vector3 cameraPosition;
@@ -78,8 +79,6 @@ namespace ProceduralMeshes {
 			cameraPosition = mainCamera.transform.position;
 			cameraRotation = mainCamera.transform.rotation;
 			LoadProjectMetadata();
-			elevationLoader = new ExternalElevationLoader();
-			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
 		}
 
 		void Start () => regenerationRequested = true;
@@ -129,8 +128,13 @@ namespace ProceduralMeshes {
 				visibilityToggles,
 				textureOpacities,
 				textureNames,
+				textureScopes,
+				textureCenters,
 				coverageMatrix,
 				numberOfTextures,
+				VE,
+				verticalScaleFactor,
+				overallScaleFactor,
 				mainCamera,
 				resizeCursor,
 				grabCursor,
@@ -243,6 +247,31 @@ namespace ProceduralMeshes {
 			oldTileRanges = new List<int4>(tileRanges.GetRange(0,numberOfLevels));
 		}
 
+		List<float3> DetermineTextureCenters()
+		{
+			List<float3> toReturn = new List<float3>();
+			for (int i=0; i<numberOfTextures; i++)
+			{
+				float x = (textureScopes[i].x+textureScopes[i].z)/2;
+				float z = zScaleFactor*(textureScopes[i].y+textureScopes[i].w)/2;
+				float y = GetHeightAt(x,z);
+				toReturn.Add(new float3 (x,y,z));
+			} 
+			return toReturn;
+		}
+
+        public float GetHeightAt(float x, float z)
+        {
+            if (x<0f || x>1f || z<0f || z > zScaleFactor)
+            {
+                return 0f;
+            }
+            else
+            {
+                return verticalScaleFactor*(roughTopography[257*(int)(256*z/zScaleFactor)+(int)(256*x)]-midH);
+            }
+        }		
+
 		List<int4> DetermineLevelRanges()
 		{
 			if (!texturesMoreDetailedThanTopography)
@@ -315,6 +344,8 @@ namespace ProceduralMeshes {
 			DEMwidth = elevationInfo.width;
 			DEMheight = elevationInfo.height;
 			midH = elevationInfo.mid_h;
+			elevationLoader = new ExternalElevationLoader();
+			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
 			hRange = elevationInfo.h_range;
 			pyramidLevels = elevationInfo.pyramid_levels;
 			texturePyramidLevels = texturesInfo.pyramidLevels;
@@ -335,6 +366,7 @@ namespace ProceduralMeshes {
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
 			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
+			textureCenters = DetermineTextureCenters();
 			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
 		}
 

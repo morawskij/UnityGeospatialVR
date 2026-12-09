@@ -23,6 +23,8 @@ public class LayerControllerUI : MonoBehaviour
     public List<bool> obscurationVisibilityToggles;
     public List<float> textureOpacities;
     public List<string> textureNames;
+    public List<float3> textureCenters;
+    public List<float4> textureScopes;
     public List<bool> coverageMatrix;
     int numberOfTextures;
     public Camera mainCamera;
@@ -35,6 +37,10 @@ public class LayerControllerUI : MonoBehaviour
     public int oldPanelWidth;
     public int oldTitleHeight;
     public int oldThumbnailSize;
+
+    public float overallScaleFactor;
+    public float VE;
+    public float verticalScaleFactor;
 
     public Texture2D resizeCursor;
     public Texture2D grabCursor;
@@ -60,7 +66,7 @@ public class LayerControllerUI : MonoBehaviour
     private GameObject restorePanelButton;
     private bool blockDraggingInProgress = false;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<bool> coverageMatrix, int numberOfTextures, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float verticalScaleFactor, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
@@ -69,12 +75,17 @@ public class LayerControllerUI : MonoBehaviour
         this.obscurationVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;
         this.textureNames = textureNames;
+        this.textureScopes = textureScopes;
+        this.textureCenters = textureCenters;
         this.coverageMatrix = coverageMatrix;
         this.mainCamera = mainCamera;
         this.oldPanelWidth = panelWidth;
         this.oldThumbnailSize = thumbnailSize;
         this.oldTitleHeight = titleHeight;
         this.numberOfTextures = numberOfTextures;
+        this.VE = VE;
+        this.verticalScaleFactor = verticalScaleFactor;
+        this.overallScaleFactor = overallScaleFactor;
         DetermineObscurationWithoutPriorKnowledge();
         this.resizeCursor = resizeCursor;
         this.grabCursor = grabCursor;  
@@ -1426,6 +1437,23 @@ public class LayerControllerUI : MonoBehaviour
 
     private void ZoomToLayer(int textureIndex)
     {
+        Plane plane = new Plane(Vector3.up, 0f);
+        Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (plane.Raycast(ray, out float distance))
+        {
+            Vector3 intersection = ray.GetPoint(distance);
+            mainCamera.transform.Translate(new Vector3(overallScaleFactor*textureCenters[textureIndex].x-intersection.x,0f,overallScaleFactor*textureCenters[textureIndex].z-intersection.z), Space.World);
+        }
+        ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        plane = new Plane(Vector3.up, -VE*textureCenters[textureIndex].y);
+        if (plane.Raycast(ray, out float distance2))
+        {
+            float pixelAngle = 2f * Mathf.Atan(
+                Mathf.Tan(mainCamera.fieldOfView * 0.5f * Mathf.Deg2Rad)
+                / mainCamera.pixelHeight);
+            float desiredDistance = Mathf.Pow(Mathf.Pow(textureScopes[textureIndex].z-textureScopes[textureIndex].x,2)+Mathf.Pow(textureScopes[textureIndex].w-textureScopes[textureIndex].y,2),0.5f)/(verticalScaleFactor*2f*Mathf.Tan(pixelAngle*Mathf.Pow(Mathf.Pow(Screen.width,2)+Mathf.Pow(Screen.height,2),0.5f)/2f));
+            mainCamera.transform.position += mainCamera.transform.forward * (distance2 - desiredDistance);
+        }
         // TODO:
         // Implement camera movement / ZoomToLayer functionality.
     }
