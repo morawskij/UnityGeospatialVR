@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace ProceduralMeshes {
     public class SimpleMovement : MonoBehaviour
@@ -38,6 +40,16 @@ namespace ProceduralMeshes {
         // Update is called once per frame
         void Update()
         {
+            EventSystem eventSystem = EventSystem.current;
+            GameObject selectedObject = eventSystem != null
+                ? eventSystem.currentSelectedGameObject
+                : null;
+
+            if (selectedObject != null &&
+                selectedObject.GetComponentInParent<InputField>() != null)
+            {
+                return;
+            }            
             if (!movementSpeedCorrected)
             {
                 try

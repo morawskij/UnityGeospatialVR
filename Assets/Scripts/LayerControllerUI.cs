@@ -624,6 +624,12 @@ public class LayerControllerUI : MonoBehaviour
             layerName.gameObject.AddComponent<LayoutElement>();
 
         nameLayout.preferredHeight = 27f;
+        CreateLayerNameEditor(layerName, textureIndex);
+
+        AddTooltip(
+            layerName.gameObject,
+            "Double-click to edit layer name"
+        );
 
         // Row 3: opacity.
         CreateOpacityRow(
@@ -1395,6 +1401,69 @@ public class LayerControllerUI : MonoBehaviour
         return input;
     }
 
+    private void CreateLayerNameEditor(Text label, int textureIndex)
+    {
+        label.raycastTarget = true;
+
+        GameObject editObject = CreateUIObject(
+            "LayerNameInput",
+            label.transform
+        );
+
+        RectTransform editRect = editObject.GetComponent<RectTransform>();
+        editRect.anchorMin = Vector2.zero;
+        editRect.anchorMax = Vector2.one;
+        editRect.offsetMin = Vector2.zero;
+        editRect.offsetMax = Vector2.zero;
+
+        Image background = editObject.AddComponent<Image>();
+        background.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+
+        InputField input = editObject.AddComponent<InputField>();
+        input.targetGraphic = background;
+        input.contentType = InputField.ContentType.Standard;
+        input.lineType = InputField.LineType.SingleLine;
+
+        input.customCaretColor = true;
+        input.caretColor = Color.white;
+        input.caretWidth = 2;
+        input.caretBlinkRate = 0.55f;
+        input.selectionColor = new Color(0.2f, 0.55f, 0.9f, 0.5f);
+
+        Text inputText = CreateText(
+            "Text",
+            editObject.transform,
+            "",
+            22,
+            FontStyle.Normal,
+            TextAnchor.MiddleLeft
+        );
+
+        RectTransform inputTextRect = inputText.GetComponent<RectTransform>();
+        inputTextRect.anchorMin = Vector2.zero;
+        inputTextRect.anchorMax = Vector2.one;
+        inputTextRect.offsetMin = new Vector2(4f, 0f);
+        inputTextRect.offsetMax = new Vector2(-4f, 0f);
+
+        input.textComponent = inputText;
+        editObject.SetActive(false);
+
+        label.gameObject
+            .AddComponent<LayerNameDoubleClickHandler>()
+            .Initialize(this, textureIndex, label, editObject, input);
+
+        input.onEndEdit.AddListener(value =>
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                textureNames[textureIndex] = value.Trim();
+
+            label.text = textureNames[textureIndex];
+            label.enabled = true;
+            editObject.SetActive(false);
+            textureInfoChanged = true;
+        });
+    }
+
     // ---------------------------------------------------------
     // LAYER ORDER
     // ---------------------------------------------------------
@@ -1454,14 +1523,48 @@ public class LayerControllerUI : MonoBehaviour
             float desiredDistance = Mathf.Pow(Mathf.Pow(textureScopes[textureIndex].z-textureScopes[textureIndex].x,2)+Mathf.Pow(textureScopes[textureIndex].w-textureScopes[textureIndex].y,2),0.5f)/(verticalScaleFactor*2f*Mathf.Tan(pixelAngle*Mathf.Pow(Mathf.Pow(Screen.width,2)+Mathf.Pow(Screen.height,2),0.5f)/2f));
             mainCamera.transform.position += mainCamera.transform.forward * (distance2 - desiredDistance);
         }
-        // TODO:
-        // Implement camera movement / ZoomToLayer functionality.
     }
 
     private void ChangeTextureProperties(int textureIndex)
     {
         // TODO:
         // Implement texture property modification functionality.
+    }
+
+    private sealed class LayerNameDoubleClickHandler :
+        MonoBehaviour, IPointerClickHandler
+    {
+        private LayerControllerUI owner;
+        private int textureIndex;
+        private Text label;
+        private GameObject editObject;
+        private InputField input;
+
+        public void Initialize(
+            LayerControllerUI owner,
+            int textureIndex,
+            Text label,
+            GameObject editObject,
+            InputField input)
+        {
+            this.owner = owner;
+            this.textureIndex = textureIndex;
+            this.label = label;
+            this.editObject = editObject;
+            this.input = input;
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.clickCount < 2 || editObject.activeSelf)
+                return;
+
+            label.enabled = false;
+            editObject.SetActive(true);
+            input.SetTextWithoutNotify(owner.textureNames[textureIndex]);
+            input.Select();
+            input.ActivateInputField();
+        }
     }
 
     // ---------------------------------------------------------
@@ -1784,7 +1887,8 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
         {
                 if (current.GetComponent<Button>() != null ||
                 current.GetComponent<Slider>() != null ||
-                current.GetComponent<InputField>() != null)
+                current.GetComponent<InputField>() != null ||
+                current.GetComponent<Text>() != null)
                 return true;
         }
 
