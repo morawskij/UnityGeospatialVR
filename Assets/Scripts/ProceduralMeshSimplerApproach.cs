@@ -147,7 +147,9 @@ namespace ProceduralMeshes {
 				iconTextures, 
 				textureBands,
 				textureNumberOfBands,
-				textureDisplayModes
+				textureDisplayModes,
+				textureOffsets,
+				textureGains
 			);
 
 			return canvasObject;

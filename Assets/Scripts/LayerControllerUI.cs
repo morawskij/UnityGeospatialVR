@@ -28,6 +28,8 @@ public class LayerControllerUI : MonoBehaviour
     public List<int3> textureBands;
     public List<int> textureNumberOfBands;
     public List<int> textureDisplayModes;
+    public List<int> textureOffsets;
+    public List<int> textureGains;
     public List<bool> coverageMatrix;
     int numberOfTextures;
     public Camera mainCamera;
@@ -70,7 +72,7 @@ public class LayerControllerUI : MonoBehaviour
     public GameObject configurerCanvas;
     private LayerConfigurerUI layerConfigurer;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float verticalScaleFactor, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float verticalScaleFactor, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
@@ -98,6 +100,8 @@ public class LayerControllerUI : MonoBehaviour
         this.textureBands = textureBands;
         this.textureNumberOfBands = textureNumberOfBands;   
         this.textureDisplayModes = textureDisplayModes;
+        this.textureOffsets = textureOffsets;
+        this.textureGains = textureGains;
         GenerateUI();
     }
 
@@ -1565,6 +1569,8 @@ public class LayerControllerUI : MonoBehaviour
                 textureBands, 
                 textureNumberOfBands,
                 textureDisplayModes,
+                textureOffsets,
+                textureGains,
                 this
 			);
 

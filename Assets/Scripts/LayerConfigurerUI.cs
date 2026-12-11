@@ -5,7 +5,9 @@ using UnityEngine.EventSystems;
 using Unity.Mathematics;
 
 using System;
+using System.IO;
 using System.Collections.Generic;
+using System.Globalization;
 
 using TMPro;
 
@@ -20,6 +22,8 @@ namespace ProceduralMeshes {
         public List<string> textureNames;
         public List<int> textureNumberOfBands;
         public List<int> textureDisplayModes;
+        public List<int> textureOffsets;
+        public List<int> textureGains;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -38,7 +42,7 @@ namespace ProceduralMeshes {
         };
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -46,6 +50,8 @@ namespace ProceduralMeshes {
             this.textureNumberOfBands = textureNumberOfBands;
             this.textureDisplayModes = textureDisplayModes;
             this.layerController = layerController;
+            this.textureOffsets = textureOffsets;
+            this.textureGains = textureGains;
             GenerateUI();
         }
         public void GenerateUI()
@@ -180,6 +186,8 @@ namespace ProceduralMeshes {
             displayModePanels = new GameObject[displayModeNames.Length];
             for (int i = 0; i < displayModeNames.Length; i++)
                 displayModePanels[i] = CreateModePanel(stack.transform, displayModeNames[i]);
+
+            CreateBrightnessContrastArea(panel.transform);
 
             dropdown.onValueChanged.AddListener(SetVisibleDisplayMode);
             SetVisibleDisplayMode(dropdown.value);
@@ -407,24 +415,167 @@ namespace ProceduralMeshes {
                 multiBandDropdownBlue = BandPicker(modePanel.transform, "Blue",3, 120f);
             }
 
-
-            /*Text heading = CreateText(
-                "ModeTitle",
-                modePanel.transform,
-                modeName,
-                20,
-                FontStyle.Bold,
-                TextAnchor.MiddleLeft
-            );
-
-            heading.horizontalOverflow = HorizontalWrapMode.Overflow;
-            heading.verticalOverflow = VerticalWrapMode.Overflow;
-
-            LayoutElement headingLayout = heading.gameObject.AddComponent<LayoutElement>();
-            headingLayout.preferredHeight = 30f;*/
-
             return modePanel;
         }
+
+        private void CreateBrightnessContrastArea(Transform parent)
+        {
+            GameObject brightnessContrastArea = CreateUIObject("BrightnessContrastArea", parent);
+
+            VerticalLayoutGroup layout = brightnessContrastArea.AddComponent<VerticalLayoutGroup>();
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+
+            CreateParameterControlArea(brightnessContrastArea.transform, "Brightness", -255, 255);
+            CreateParameterControlArea(brightnessContrastArea.transform, "Contrast", -100, 100);
+        }
+
+        private void CreateParameterControlArea(Transform parent, string parameterName, int minimumValue, int maximumValue)
+        {
+            GameObject parameterArea = CreateUIObject($"{parameterName}ControlArea",parent);
+            VerticalLayoutGroup layout = parameterArea.AddComponent<VerticalLayoutGroup>();
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+    
+            Text parameterReferer = CreateText(
+                            "BandReferer",
+                            parameterArea.transform,
+                            parameterName,
+                            20,
+                            FontStyle.Bold,
+                            TextAnchor.MiddleLeft
+                        );            
+            parameterReferer.horizontalOverflow = HorizontalWrapMode.Overflow;
+            parameterReferer.verticalOverflow = VerticalWrapMode.Overflow; 
+
+            bool contrast = parameterName == "Contrast";   
+
+            CreateSliderAndInputField(parameterArea.transform, minimumValue, maximumValue, contrast ? textureGains[textureIndex] : textureOffsets[textureIndex], contrast);
+        } 
+
+        private void CreateSliderAndInputField(Transform parent, int minimumValue, int maximumValue, int initialValue, bool contrast)
+        {
+
+            GameObject row = CreateUIObject(
+                "ControlRow",
+                parent
+            );
+
+            LayoutElement rowLayout =
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;            
+
+            Slider slider = CreateSlider(row.transform);
+
+            LayoutElement sliderLayout =
+                slider.gameObject.AddComponent<LayoutElement>();
+
+            sliderLayout.flexibleWidth = 1f;
+            sliderLayout.minHeight = 40f;
+            sliderLayout.preferredHeight = 40f;
+
+            slider.minValue = minimumValue;
+            slider.maxValue = maximumValue;
+            slider.wholeNumbers = true;
+
+            initialValue = Mathf.Clamp(initialValue, minimumValue, maximumValue);
+            slider.value = initialValue;
+
+            // Input field.
+            InputField input = CreateInputField(
+                row.transform
+            );
+
+            input.contentType = InputField.ContentType.IntegerNumber;
+            input.characterLimit = 0;
+
+            LayoutElement inputLayout =
+                input.gameObject.AddComponent<LayoutElement>();
+
+            inputLayout.preferredWidth = 48f;
+            inputLayout.minWidth = 48f;
+            inputLayout.flexibleWidth = 0f;
+            inputLayout.minHeight = 40f;
+            inputLayout.preferredHeight = 40f;
+
+            input.text = initialValue
+                .ToString("0", CultureInfo.InvariantCulture);
+
+            slider.onValueChanged.AddListener(value =>
+            {
+                int integerValue = Mathf.Clamp(
+                    Mathf.RoundToInt(value),
+                    minimumValue,
+                    maximumValue
+                );
+
+                if (contrast)
+                    textureGains[textureIndex] = integerValue;
+                else
+                    textureOffsets[textureIndex] = integerValue;
+
+                input.SetTextWithoutNotify(
+                    integerValue.ToString(CultureInfo.InvariantCulture)
+                );
+
+                layerController.textureInfoChanged = true;
+            });
+
+            // Input updates slider and data.
+            input.onEndEdit.AddListener(text =>
+            {
+                if (int.TryParse(
+                    text, out int value))
+                {
+                    value = Mathf.Clamp(value, minimumValue, maximumValue);
+
+                    if (contrast)
+                    {
+                        textureGains[textureIndex] = value;
+                    }
+                    else
+                    {
+                        textureOffsets[textureIndex] = value;
+                    }
+
+                    slider.SetValueWithoutNotify(value);
+
+                    input.SetTextWithoutNotify(
+                        value.ToString(CultureInfo.InvariantCulture)
+                    );
+
+                layerController.textureInfoChanged = true;            
+
+                }
+                else
+                {
+                    // Invalid entry: restore previous value.
+                    input.SetTextWithoutNotify(
+                        (contrast ? textureGains[textureIndex] : textureOffsets[textureIndex])
+                        .ToString("0.", CultureInfo.InvariantCulture)
+                    );
+                }
+            });
+            
+        }
+
         private void SetVisibleDisplayMode(int selectedIndex)
         {
             if (displayModePanels == null ||
@@ -513,6 +664,182 @@ namespace ProceduralMeshes {
             return textComponent;
         }
 
+        // ---------------------------------------------------------
+        // SLIDER CREATION
+        // ---------------------------------------------------------
+
+        private Slider CreateSlider(Transform parent)
+        {
+            GameObject sliderObject = CreateUIObject(
+                "Slider",
+                parent
+            );
+
+            Slider slider = sliderObject.AddComponent<Slider>();
+
+            slider.direction = Slider.Direction.LeftToRight;
+
+            // Background.
+            GameObject background = CreateUIObject(
+                "Background",
+                sliderObject.transform
+            );
+
+            Image backgroundImage =
+                background.AddComponent<Image>();
+
+            backgroundImage.color =
+                new Color(0.12f, 0.12f, 0.12f, 1f);
+
+            RectTransform backgroundRect =
+                background.GetComponent<RectTransform>();
+
+            backgroundRect.anchorMin = new Vector2(0f, 0.1f);
+            backgroundRect.anchorMax = new Vector2(1f, 0.9f);
+            backgroundRect.offsetMin = Vector2.zero;
+            backgroundRect.offsetMax = Vector2.zero;
+
+            // Fill.
+            GameObject fillArea = CreateUIObject(
+                "FillArea",
+                sliderObject.transform
+            );
+
+            RectTransform fillAreaRect =
+                fillArea.GetComponent<RectTransform>();
+
+            fillAreaRect.anchorMin = new Vector2(0f, 0.1f);
+            fillAreaRect.anchorMax = new Vector2(1f, 0.9f);
+            fillAreaRect.offsetMin = new Vector2(3f, 0f);
+            fillAreaRect.offsetMax = new Vector2(-3f, 0f);
+
+            GameObject fill = CreateUIObject(
+                "Fill",
+                fillArea.transform
+            );
+
+            Image fillImage = fill.AddComponent<Image>();
+            fillImage.color = new Color(0.3f, 0.65f, 0.9f);
+
+            RectTransform fillRect =
+                fill.GetComponent<RectTransform>();
+
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+
+            // Handle.
+            GameObject handleArea = CreateUIObject(
+                "HandleArea",
+                sliderObject.transform
+            );
+
+            RectTransform handleAreaRect =
+                handleArea.GetComponent<RectTransform>();
+
+            handleAreaRect.anchorMin = Vector2.zero;
+            handleAreaRect.anchorMax = Vector2.one;
+            handleAreaRect.offsetMin = new Vector2(5f, 0f);
+            handleAreaRect.offsetMax = new Vector2(-5f, 0f);
+
+            GameObject handle = CreateUIObject(
+                "Handle",
+                handleArea.transform
+            );
+
+            Image handleImage = handle.AddComponent<Image>();
+            handleImage.color = Color.white;
+
+            RectTransform handleRect =
+                handle.GetComponent<RectTransform>();
+
+            handleRect.sizeDelta = new Vector2(12f, 0f);
+
+            slider.fillRect = fillRect;
+            slider.handleRect = handleRect;
+            slider.targetGraphic = handleImage;
+
+            return slider;
+        }
+
+        // ---------------------------------------------------------
+        // INPUT FIELD CREATION
+        // ---------------------------------------------------------
+
+        private InputField CreateInputField(Transform parent)
+        {
+            GameObject inputObject = CreateUIObject(
+                "OpacityInput",
+                parent
+            );
+
+            Image inputBackground =
+                inputObject.AddComponent<Image>();
+
+            inputBackground.color =
+                new Color(0.1f, 0.1f, 0.1f, 1f);
+
+            InputField input =
+                inputObject.AddComponent<InputField>();
+
+            input.contentType =
+                InputField.ContentType.DecimalNumber;
+
+            input.characterLimit = 6;
+
+            input.lineType =
+                InputField.LineType.SingleLine;
+
+            // Text.
+            Text text = CreateText(
+                "Text",
+                inputObject.transform,
+                "",
+                19,
+                FontStyle.Normal,
+                TextAnchor.MiddleCenter
+            );
+
+            text.color = Color.white;
+
+            RectTransform textRect =
+                text.GetComponent<RectTransform>();
+
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(3f, 1f);
+            textRect.offsetMax = new Vector2(-3f, -1f);
+
+            input.textComponent = text;
+
+            // Placeholder.
+            Text placeholder = CreateText(
+                "Placeholder",
+                inputObject.transform,
+                "0.00",
+                19,
+                FontStyle.Italic,
+                TextAnchor.MiddleCenter
+            );
+
+            placeholder.color =
+                new Color(0.6f, 0.6f, 0.6f);
+
+            RectTransform placeholderRect =
+                placeholder.GetComponent<RectTransform>();
+
+            placeholderRect.anchorMin = Vector2.zero;
+            placeholderRect.anchorMax = Vector2.one;
+            placeholderRect.offsetMin = new Vector2(3f, 1f);
+            placeholderRect.offsetMax = new Vector2(-3f, -1f);
+
+            input.placeholder = placeholder;
+
+            return input;
+        }
+
+
         private Button CreateRoundedTextButton(
             string objectName,
             Transform parent,
@@ -560,7 +887,7 @@ namespace ProceduralMeshes {
             textRect.offsetMax = Vector2.zero;
 
             return button;
-        }
+        } 
 
         private sealed class PanelHeaderDragHandler :
             MonoBehaviour, IBeginDragHandler, IDragHandler
