@@ -60,6 +60,8 @@ namespace ProceduralMeshes {
         List<string> textureNames;
 		List<float4> textureScopes;
 		List<float3> textureCenters;
+        List<int> textureNumberOfBands;
+		List<int> textureDisplayModes = new List<int>();
         public List<int3> textureBands;
 		int numberOfTextures;
 		int maximumDescentLevel;
@@ -140,7 +142,10 @@ namespace ProceduralMeshes {
 				resizeCursor,
 				grabCursor,
 				dragCursor,
-				iconTextures
+				iconTextures, 
+				textureBands,
+				textureNumberOfBands,
+				textureDisplayModes
 			);
 
 			return canvasObject;
@@ -352,10 +357,24 @@ namespace ProceduralMeshes {
 			texturePyramidLevels = texturesInfo.pyramidLevels;
 			textureNames = texturesInfo.textureNames;
 			textureScopes = texturesInfo.textureScopes;
+			textureNumberOfBands = texturesInfo.numberOfBands;
 			numberOfTextures = texturesInfo.numberOfTextures;
 			textureVisibilityToggles = new List<bool>();
 			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
-			textureBands.AddRange(Enumerable.Repeat(new int3(0,1,2),numberOfTextures));
+			for (int i=0; i<numberOfTextures; i++)
+			{
+				if (textureNumberOfBands[i] > 2)
+				{
+					textureBands.Add(new int3(0,1,2));		
+					textureDisplayModes.Add(2);			
+				}
+				else
+				{
+					textureBands.Add(new int3(0,0,0));		
+					textureDisplayModes.Add(0);			
+				}
+			}
+
 			levelRanges = texturesInfo.levelRanges;
 			coverageMatrix = texturesInfo.coverageMatrix;
 			maximumDescentLevel = pyramidLevels;

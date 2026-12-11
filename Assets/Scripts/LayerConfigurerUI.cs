@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
+using Unity.Mathematics;
+
 using System;
 using System.Collections.Generic;
 
@@ -14,12 +16,20 @@ namespace ProceduralMeshes {
         private RectTransform panelRect;
         private LayoutElement stackLayout;
         public int textureIndex;
+        public List<int3> textureBands;
         public List<string> textureNames;
+        public List<int> textureNumberOfBands;
+        public List<int> textureDisplayModes;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
         public int titleHeight = 60;
         public int panelWidth = 400;
+        public LayerControllerUI layerController;
+        TMP_Dropdown singleBandDropdown;
+        TMP_Dropdown multiBandDropdownRed;
+        TMP_Dropdown multiBandDropdownGreen;
+        TMP_Dropdown multiBandDropdownBlue;
         private static readonly string[] displayModeNames =
         {
             "Singleband grey",
@@ -28,10 +38,14 @@ namespace ProceduralMeshes {
         };
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
+            this.textureBands = textureBands;
+            this.textureNumberOfBands = textureNumberOfBands;
+            this.textureDisplayModes = textureDisplayModes;
+            this.layerController = layerController;
             GenerateUI();
         }
         public void GenerateUI()
@@ -154,7 +168,7 @@ namespace ProceduralMeshes {
             panelLayout.childForceExpandWidth = false;
             panelLayout.childForceExpandHeight = false;
 
-            TMP_Dropdown dropdown = CreateDropdown(panel.transform, new List<string>(displayModeNames), 48f);
+            TMP_Dropdown dropdown = CreateDropdown(panel.transform, new List<string>(displayModeNames), 48f, textureDisplayModes[textureIndex]);
 
             GameObject stack = CreateUIObject("DisplayModeStack", panel.transform);
 
@@ -171,7 +185,7 @@ namespace ProceduralMeshes {
             SetVisibleDisplayMode(dropdown.value);
         }
 
-        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight)
+        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption)
         {
 
             TMP_Dropdown dropdownPrefab = Resources.Load<TMP_Dropdown>("UI/ModeDropdown");
@@ -294,9 +308,75 @@ namespace ProceduralMeshes {
                 }
             }            
 
+            dropdown.value = startingOption;
+
         return dropdown;
             
         }
+
+        private TMP_Dropdown BandPicker(Transform parent, string bandName, int bandType, float bandLabelWidth)
+        {
+            GameObject bandPicker = CreateUIObject("BandPicker", parent);
+            HorizontalLayoutGroup horizontalLayout = bandPicker.AddComponent<HorizontalLayoutGroup>();  
+            horizontalLayout.childControlWidth = true;
+            horizontalLayout.childControlHeight = true;
+            horizontalLayout.childForceExpandWidth = false;
+            horizontalLayout.childForceExpandHeight = false;          
+            Text bandReferer = CreateText(
+                            "BandReferer",
+                            bandPicker.transform,
+                            $"Band {bandName}",
+                            20,
+                            FontStyle.Bold,
+                            TextAnchor.MiddleLeft
+                        );            
+            bandReferer.horizontalOverflow = HorizontalWrapMode.Overflow;
+            bandReferer.verticalOverflow = VerticalWrapMode.Overflow;           
+
+            LayoutElement labelLayout = bandReferer.gameObject.AddComponent<LayoutElement>();
+            labelLayout.minWidth = bandLabelWidth;
+            labelLayout.preferredWidth = bandLabelWidth;
+            labelLayout.flexibleWidth = 0f;
+            labelLayout.preferredHeight = 30f;      
+
+            List<string> options = new List<string>();
+            for (int i = 1; i <= textureNumberOfBands[textureIndex]; i++)
+            {
+                options.Add($"Band {i}");
+            }
+            TMP_Dropdown bandDropdown = CreateDropdown(bandPicker.transform, options, 30f,textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]);
+            bandDropdown.onValueChanged.AddListener((int selectedIndex) =>
+            {
+                PickBand(selectedIndex, bandType);
+            });
+            return bandDropdown;
+        }
+
+        private void PickBand(int bandIndex, int bandType)
+        {
+            int3 bands = textureBands[textureIndex];
+
+            if (bandType == 0)
+            {
+                bands = new int3(bandIndex);
+            }
+            else if (bandType == 1)
+            {
+                bands.x = bandIndex;
+            }
+            else if (bandType == 2)
+            {
+                bands.y = bandIndex;
+            }
+            else if (bandType == 3)
+            {
+                bands.z = bandIndex;
+            }
+
+            textureBands[textureIndex] = bands;
+            layerController.textureInfoChanged = true;
+        }
+
         private GameObject CreateModePanel(Transform parent, string modeName)
         {
             GameObject modePanel = CreateUIObject(modeName, parent);
@@ -316,7 +396,19 @@ namespace ProceduralMeshes {
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            Text heading = CreateText(
+            if (modeName == "Singleband grey")
+            {
+                singleBandDropdown = BandPicker(modePanel.transform, "Grey",0, 105f);
+            }
+            else if (modeName == "Multiband color")
+            {
+                multiBandDropdownRed = BandPicker(modePanel.transform, "Red",1, 120f);
+                multiBandDropdownGreen = BandPicker(modePanel.transform, "Green",2, 120f);
+                multiBandDropdownBlue = BandPicker(modePanel.transform, "Blue",3, 120f);
+            }
+
+
+            /*Text heading = CreateText(
                 "ModeTitle",
                 modePanel.transform,
                 modeName,
@@ -329,9 +421,7 @@ namespace ProceduralMeshes {
             heading.verticalOverflow = VerticalWrapMode.Overflow;
 
             LayoutElement headingLayout = heading.gameObject.AddComponent<LayoutElement>();
-            headingLayout.preferredHeight = 30f;
-
-            //parent.GetComponent<LayoutElement>().preferredHeight = headingLayout.preferredHeight + layout.spacing;
+            headingLayout.preferredHeight = 30f;*/
 
             return modePanel;
         }
@@ -362,6 +452,20 @@ namespace ProceduralMeshes {
                 LayoutRebuilder.MarkLayoutForRebuild(stackParent);
 
             LayoutRebuilder.MarkLayoutForRebuild(panelRect);
+            textureDisplayModes[textureIndex] = selectedIndex;
+            if (selectedIndex == 0)
+            {
+                textureBands[textureIndex] = new int3(textureBands[textureIndex].x, textureBands[textureIndex].x, textureBands[textureIndex].x);
+                singleBandDropdown.value = textureBands[textureIndex].x;
+                layerController.textureInfoChanged = true;
+            }
+            else
+            {
+                multiBandDropdownRed.value = textureBands[textureIndex].x;
+                multiBandDropdownGreen.value = textureBands[textureIndex].y;
+                multiBandDropdownBlue.value = textureBands[textureIndex].z;
+                layerController.textureInfoChanged = true;
+            }
         }
 
         private GameObject CreateUIObject(
