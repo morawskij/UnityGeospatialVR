@@ -81,9 +81,10 @@ namespace ProceduralMeshes {
 			oldProjectName = projectName;
 			elevationInfo = new ElevationMetadata();
 			texturesInfo = new AllTexturesMetadata();
+			LoadProjectMetadata();
+			mainCamera.transform.position = new Vector3(5f,20f,-18f)*overallScaleFactor/128f;
 			cameraPosition = mainCamera.transform.position;
 			cameraRotation = mainCamera.transform.rotation;
-			LoadProjectMetadata();
 		}
 
 		void Start () => regenerationRequested = true;
