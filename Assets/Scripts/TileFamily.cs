@@ -376,7 +376,10 @@ namespace ProceduralMeshes {
                     }
                     for (var j=0; j<pixels.Length; j++)
                     {
-                        newPixels[j] = new Color(new_pixel_bank[0][j].r,new_pixel_bank[1][j].g,new_pixel_bank[2][j].b,(new_pixel_bank[0][j].a+new_pixel_bank[1][j].a+new_pixel_bank[2][j].a)/3f);
+                        var red = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
+                        var green = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
+                        var blue = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
+                        newPixels[j] = new Color(red,green,blue,Mathf.Min(new_pixel_bank[0][j].a,Mathf.Min(new_pixel_bank[1][j].a+new_pixel_bank[2][j].a)));
                     }
                     UnityEngine.Object.Destroy(texture);  
                 }
@@ -392,6 +395,22 @@ namespace ProceduralMeshes {
             ultimateTexture.wrapMode = TextureWrapMode.Clamp;
             ultimateTexture.filterMode = FilterMode.Bilinear;
             return ultimateTexture;
+        }
+
+        float GetPixelColorValue(Color color, int bandNumber)
+        {
+            if (bandNumber%3 == 0)
+            {
+                return color.r;
+            }
+            else if (bandNumber%3 == 1)
+            {
+                return color.g;
+            }
+            else
+            {
+                return color.b;
+            }
         }
 
         struct TileWork

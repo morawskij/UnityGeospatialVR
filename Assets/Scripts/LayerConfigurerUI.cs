@@ -459,7 +459,7 @@ namespace ProceduralMeshes {
                 singleBandDropdown.value = textureBands[textureIndex].x;
                 layerController.textureInfoChanged = true;
             }
-            else
+            else if (selectedIndex == 2)
             {
                 multiBandDropdownRed.value = textureBands[textureIndex].x;
                 multiBandDropdownGreen.value = textureBands[textureIndex].y;
