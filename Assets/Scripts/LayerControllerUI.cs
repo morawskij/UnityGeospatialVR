@@ -9,7 +9,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
 
-
+namespace ProceduralMeshes {
 
 public class LayerControllerUI : MonoBehaviour
 {
@@ -30,7 +30,7 @@ public class LayerControllerUI : MonoBehaviour
     public Camera mainCamera;
 
     [Header("UI Settings")]
-    private int panelWidth = 900;
+    private int panelWidth = 700;
     public int titleHeight = 60;
     private int thumbnailSize = 200;
 
@@ -52,8 +52,6 @@ public class LayerControllerUI : MonoBehaviour
     public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
     public Color headerColour = new Color(0.28f, 0.28f, 0.28f, 1f);
     public Color layerColour = new Color(0.22f, 0.22f, 0.22f, 0.85f);
-    public Color iconActiveColour = Color.black;
-    public Color iconInactiveColour = new Color(0.55f, 0.55f, 0.55f);
     public Color textColour = Color.white;
 
     public bool textureInfoChanged = false;
@@ -65,6 +63,9 @@ public class LayerControllerUI : MonoBehaviour
     private TooltipUI tooltip;
     private GameObject restorePanelButton;
     private bool blockDraggingInProgress = false;
+
+    public GameObject configurerCanvas;
+    private LayerConfigurerUI layerConfigurer;
 
     public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float verticalScaleFactor, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures)
     {
@@ -201,7 +202,7 @@ public class LayerControllerUI : MonoBehaviour
 
     private void CreateUIPanelWithoutTheResizeHandle(Transform parent)
     {
-        GameObject panel = CreateUIObject("Actual texture UI", parent);
+        GameObject panel = CreateUIObject("ActualTextureUI", parent);
         
         LayoutElement contentLayout = panel.AddComponent<LayoutElement>();
         contentLayout.minWidth = 0f;
@@ -775,7 +776,7 @@ public class LayerControllerUI : MonoBehaviour
 
         changePropertiesButton.onClick.AddListener(() =>
         {
-            ChangeTextureProperties(textureIndex);
+            configurerCanvas = ChangeTextureProperties(textureIndex);
         });        
     }
 
@@ -1524,12 +1525,41 @@ public class LayerControllerUI : MonoBehaviour
             mainCamera.transform.position += mainCamera.transform.forward * (distance2 - desiredDistance);
         }
     }
+		public GameObject ChangeTextureProperties(int textureIndex)
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("LayerConfigureUI_Canvas");
 
-    private void ChangeTextureProperties(int textureIndex)
-    {
-        // TODO:
-        // Implement texture property modification functionality.
-    }
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 11;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			// Add LayerControllerUI
+			LayerConfigurerUI layerConfigurer =
+				canvasObject.AddComponent<LayerConfigurerUI>();
+
+			// Initialize it with your project data
+			layerConfigurer.Initialize(
+				textureIndex,
+                textureNames
+			);
+
+			return canvasObject;
+		}
 
     private sealed class LayerNameDoubleClickHandler :
         MonoBehaviour, IPointerClickHandler
@@ -2114,5 +2144,5 @@ private sealed class LayerBlockDragHandler : MonoBehaviour,
     }    
 
 }
-
+}
 
