@@ -139,7 +139,6 @@ namespace ProceduralMeshes {
 				coverageMatrix,
 				numberOfTextures,
 				VE,
-				verticalScaleFactor,
 				overallScaleFactor,
 				mainCamera,
 				resizeCursor,

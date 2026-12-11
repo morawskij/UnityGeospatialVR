@@ -40,6 +40,8 @@ namespace ProceduralMeshes {
         // Update is called once per frame
         void Update()
         {
+            pitch = transform.eulerAngles.x;
+            yaw = transform.eulerAngles.y;
             EventSystem eventSystem = EventSystem.current;
             GameObject selectedObject = eventSystem != null
                 ? eventSystem.currentSelectedGameObject
