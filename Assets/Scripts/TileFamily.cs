@@ -23,6 +23,8 @@ namespace ProceduralMeshes {
         List<Mesh> tileMeshes;
         List<Texture2D> tileTextures;
         List<int3> textureBands;
+        List<int> textureOffsets;
+        List<int> textureGains;
         string projectName;
         ExternalElevationLoader elevationLoader;
         int numberOfTextures;
@@ -35,7 +37,7 @@ namespace ProceduralMeshes {
 		float zScaleFactor;
         float verticalScaleFactor;
         float overallScaleFactor;
-        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands)
+        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains)
         {
             this.deepestLevel = deepestLevel;
             this.numberOfLevels = numberOfLevels;
@@ -59,6 +61,8 @@ namespace ProceduralMeshes {
             this.texturePyramidLevels = texturePyramidLevels;
             this.textureVisibilityToggles = textureVisibilityToggles;
             this.textureBands = textureBands;
+            this.textureOffsets = textureOffsets;
+            this.textureGains = textureGains;
         }
 
         public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
@@ -387,7 +391,7 @@ namespace ProceduralMeshes {
                 {
                     Color source = newPixels[j];
                     source.a *= textureOpacities[textureOrder[i]];
-                    pixels[j] = Over(source, pixels[j]);
+                    pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]]);
                 } 
             }
             ultimateTexture.SetPixels(pixels);
@@ -461,7 +465,12 @@ namespace ProceduralMeshes {
             return new int4(xRange.x, zRange.x, xRange.y, zRange.y);
         }
 
-        private static Color Over(Color source, Color destination)
+        private static float ApplyGainOffset(float value, float Offset, float Gain)
+        {
+            return Mathf.Min(1f,Mathf.Max(0f,(value-0.5f)*Mathf.Exp(0.05f*Gain)+0.5f+Offset/255f));
+        }
+
+        private static Color Over(Color source, Color destination, int Offset, int Gain)
         {
             float outAlpha = source.a + destination.a * (1f - source.a);
             if (outAlpha <= 0f)
@@ -469,11 +478,11 @@ namespace ProceduralMeshes {
 
             Color result;
             result.a = outAlpha;
-            result.r = (source.r * source.a +
+            result.r = (ApplyGainOffset(source.r, Offset, Gain) * source.a +
                         destination.r * destination.a * (1f - source.a)) / outAlpha;
-            result.g = (source.g * source.a +
+            result.g = (ApplyGainOffset(source.g, Offset, Gain) * source.a +
                         destination.g * destination.a * (1f - source.a)) / outAlpha;
-            result.b = (source.b * source.a +
+            result.b = (ApplyGainOffset(source.b, Offset, Gain) * source.a +
                         destination.b * destination.a * (1f - source.a)) / outAlpha;
             return result;
         }
