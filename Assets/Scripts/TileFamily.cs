@@ -321,10 +321,7 @@ namespace ProceduralMeshes {
                 }
                 else
                 {
-                    var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
-                    var newPixelsRed = new Color[65536];
-                    var newPixelsGreen = new Color[65536];
-                    var newPixelsBlue = new Color[65536];
+                    Texture2D texture = default;
                     string bonusStringRed = textureBands[textureOrder[i]].x >2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
                     string bonusStringGreen = textureBands[textureOrder[i]].y >2 ? $"_{(int)(textureBands[textureOrder[i]].y/3)}" : "";
                     string bonusStringBlue = textureBands[textureOrder[i]].z >2 ? $"_{(int)(textureBands[textureOrder[i]].z/3)}" : "";                    
@@ -347,10 +344,11 @@ namespace ProceduralMeshes {
                         $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}{bonusStringBlue}.png"
                     );
                     var paths = new List<string> {pathRed,pathGreen,pathBlue};
-                    var new_pixel_bank = new List<Color[]> {newPixelsRed, newPixelsGreen, newPixelsBlue};
+                    var new_pixel_bank = new List<Color[]>();
                     for (int channel = 0; channel < paths.Count; channel++)
                     {
-                        var new_pixels = new_pixel_bank[channel];
+                        texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
+                        Color[] new_pixels = new Color[65536];
                         if (File.Exists(paths[channel])){
                             ImageConversion.LoadImage(texture, File.ReadAllBytes(paths[channel]), false);
                             if (level == textureTileNumbers.z)
@@ -374,10 +372,11 @@ namespace ProceduralMeshes {
                         else {                  
                             Array.Fill(new_pixels, Color.clear); 
                         }                
+                        new_pixel_bank.Add(new_pixels);
                     }
                     for (var j=0; j<pixels.Length; j++)
                     {
-                        newPixels[j] = new Color(newPixelsRed[j].r,newPixelsGreen[j].g,newPixelsBlue[j].b,1f);
+                        newPixels[j] = new Color(new_pixel_bank[0][j].r,new_pixel_bank[1][j].g,new_pixel_bank[2][j].b,(new_pixel_bank[0][j].a+new_pixel_bank[1][j].a+new_pixel_bank[2][j].a)/3f);
                     }
                     UnityEngine.Object.Destroy(texture);  
                 }
