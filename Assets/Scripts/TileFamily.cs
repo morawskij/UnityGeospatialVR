@@ -22,6 +22,7 @@ namespace ProceduralMeshes {
         List<int4> oldTileRanges;
         List<Mesh> tileMeshes;
         List<Texture2D> tileTextures;
+        List<int3> textureBands;
         string projectName;
         ExternalElevationLoader elevationLoader;
         int numberOfTextures;
@@ -34,7 +35,7 @@ namespace ProceduralMeshes {
 		float zScaleFactor;
         float verticalScaleFactor;
         float overallScaleFactor;
-        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles)
+        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands)
         {
             this.deepestLevel = deepestLevel;
             this.numberOfLevels = numberOfLevels;
@@ -57,6 +58,7 @@ namespace ProceduralMeshes {
             this.pyramidLevels = pyramidLevels;
             this.texturePyramidLevels = texturePyramidLevels;
             this.textureVisibilityToggles = textureVisibilityToggles;
+            this.textureBands = textureBands;
         }
 
         public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
@@ -273,6 +275,7 @@ namespace ProceduralMeshes {
         {
             var ultimateTexture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
             var pixels = new Color[65536];
+            var newPixels = new Color[65536];
             Array.Fill(pixels, Color.clear);
             for (var i=0; i<numberOfTextures; i++)
             {
@@ -281,44 +284,109 @@ namespace ProceduralMeshes {
                     continue;
                 }
                 int3 textureTileNumbers = LevelExcessTextureInfo(level, texturePyramidLevels[textureOrder[i]]-1, tileX, tileZ);
-                string path = Path.Combine(
-                    "Projects",
-                    projectName,
-                    textureTileNumbers.z.ToString(),
-                    $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}.png"
-                );
-                var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
-                var newPixels = new Color[65536];
-                if (File.Exists(path)){
-                    ImageConversion.LoadImage(texture, File.ReadAllBytes(path), false);
-                    if (level == textureTileNumbers.z)
-                    {
-                        newPixels = texture.GetPixels();                           
-                    }
-                    else
-                    {
-                        int4 coordinateRange = TextureLoaderCoordinateRange(tileX, tileZ, level-textureTileNumbers.z);
-                        for (var j=0; j<256; j++)
+                if (textureBands[textureOrder[i]].x%3 == 0 && textureBands[textureOrder[i]].y == textureBands[textureOrder[i]].x +1 && textureBands[textureOrder[i]].z == textureBands[textureOrder[i]].y + 1)
+                {
+                string bonusString = textureBands[textureOrder[i]].x >2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
+                var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);                    
+                    string path = Path.Combine(
+                        "Projects",
+                        projectName,
+                        textureTileNumbers.z.ToString(),
+                        $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}{bonusString}.png"
+                    );
+                    if (File.Exists(path)){
+                        ImageConversion.LoadImage(texture, File.ReadAllBytes(path), false);
+                        if (level == textureTileNumbers.z)
                         {
-                            for (var k=0; k<256; k++)
-                            {
-                                int sourceX = (int)(coordinateRange.x + (float)k/(float)256*(coordinateRange.z-coordinateRange.x));
-                                int sourceY = (int)(coordinateRange.y + (float)j/(float)256*(coordinateRange.w-coordinateRange.y));
-                                newPixels[j*256+k] = texture.GetPixel(sourceX, sourceY);
-                            }
+                            newPixels = texture.GetPixels();                           
                         }
-                    }              
+                        else
+                        {
+                            int4 coordinateRange = TextureLoaderCoordinateRange(tileX, tileZ, level-textureTileNumbers.z);
+                            for (var j=0; j<256; j++)
+                            {
+                                for (var k=0; k<256; k++)
+                                {
+                                    int sourceX = (int)(coordinateRange.x + (float)k/(float)256*(coordinateRange.z-coordinateRange.x));
+                                    int sourceY = (int)(coordinateRange.y + (float)j/(float)256*(coordinateRange.w-coordinateRange.y));
+                                    newPixels[j*256+k] = texture.GetPixel(sourceX, sourceY);
+                                }
+                            }
+                        }              
+                    }
+                    else {                  
+                        Array.Fill(newPixels, Color.clear); 
+                    }                
+                    UnityEngine.Object.Destroy(texture);      
                 }
-                else {                  
-                    Array.Fill(newPixels, Color.clear); 
+                else
+                {
+                    var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
+                    var newPixelsRed = new Color[65536];
+                    var newPixelsGreen = new Color[65536];
+                    var newPixelsBlue = new Color[65536];
+                    string bonusStringRed = textureBands[textureOrder[i]].x >2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
+                    string bonusStringGreen = textureBands[textureOrder[i]].y >2 ? $"_{(int)(textureBands[textureOrder[i]].y/3)}" : "";
+                    string bonusStringBlue = textureBands[textureOrder[i]].z >2 ? $"_{(int)(textureBands[textureOrder[i]].z/3)}" : "";                    
+                    string pathRed = Path.Combine(
+                        "Projects",
+                        projectName,
+                        textureTileNumbers.z.ToString(),
+                        $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}{bonusStringRed}.png"
+                    );
+                    string pathGreen = Path.Combine(
+                        "Projects",
+                        projectName,
+                        textureTileNumbers.z.ToString(),
+                        $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}{bonusStringGreen}.png"
+                    );
+                    string pathBlue = Path.Combine(
+                        "Projects",
+                        projectName,
+                        textureTileNumbers.z.ToString(),
+                        $"{textureTileNumbers.x}_{textureTileNumbers.y}_{textureOrder[i]}{bonusStringBlue}.png"
+                    );
+                    var paths = new List<string> {pathRed,pathGreen,pathBlue};
+                    var new_pixel_bank = new List<Color[]> {newPixelsRed, newPixelsGreen, newPixelsBlue};
+                    for (int channel = 0; channel < paths.Count; channel++)
+                    {
+                        var new_pixels = new_pixel_bank[channel];
+                        if (File.Exists(paths[channel])){
+                            ImageConversion.LoadImage(texture, File.ReadAllBytes(paths[channel]), false);
+                            if (level == textureTileNumbers.z)
+                            {
+                                new_pixels = texture.GetPixels();                           
+                            }
+                            else
+                            {
+                                int4 coordinateRange = TextureLoaderCoordinateRange(tileX, tileZ, level-textureTileNumbers.z);
+                                for (var j=0; j<256; j++)
+                                {
+                                    for (var k=0; k<256; k++)
+                                    {
+                                        int sourceX = (int)(coordinateRange.x + (float)k/(float)256*(coordinateRange.z-coordinateRange.x));
+                                        int sourceY = (int)(coordinateRange.y + (float)j/(float)256*(coordinateRange.w-coordinateRange.y));
+                                        new_pixels[j*256+k] = texture.GetPixel(sourceX, sourceY);
+                                    }
+                                }
+                            }              
+                        }
+                        else {                  
+                            Array.Fill(new_pixels, Color.clear); 
+                        }                
+                    }
+                    for (var j=0; j<pixels.Length; j++)
+                    {
+                        newPixels[j] = new Color(newPixelsRed[j].r,newPixelsGreen[j].g,newPixelsBlue[j].b,1f);
+                    }
+                    UnityEngine.Object.Destroy(texture);  
                 }
                 for (var j=0; j<pixels.Length; j++)
                 {
                     Color source = newPixels[j];
                     source.a *= textureOpacities[textureOrder[i]];
                     pixels[j] = Over(source, pixels[j]);
-                }
-                UnityEngine.Object.Destroy(texture);   
+                } 
             }
             ultimateTexture.SetPixels(pixels);
             ultimateTexture.Apply();

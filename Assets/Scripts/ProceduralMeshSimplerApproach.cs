@@ -60,6 +60,7 @@ namespace ProceduralMeshes {
         List<string> textureNames;
 		List<float4> textureScopes;
 		List<float3> textureCenters;
+        public List<int3> textureBands;
 		int numberOfTextures;
 		int maximumDescentLevel;
 		Vector3 cameraPosition;
@@ -220,7 +221,7 @@ namespace ProceduralMeshes {
 			numberOfLevels = meshTilingScheme.numberOfLevels;
 			deepestLevel = meshTilingScheme.deepestLevel;
 			tileRanges = new List<int4>(meshTilingScheme.tileRanges.GetRange(0,numberOfLevels));
-			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles);
+			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles, textureBands);
 			toBeRemoved = nextTileFamily.GenerateTileMeshes();
 			tileFamily = nextTileFamily;
 			Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
@@ -354,6 +355,7 @@ namespace ProceduralMeshes {
 			numberOfTextures = texturesInfo.numberOfTextures;
 			textureVisibilityToggles = new List<bool>();
 			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
+			textureBands.AddRange(Enumerable.Repeat(new int3(0,1,2),numberOfTextures));
 			levelRanges = texturesInfo.levelRanges;
 			coverageMatrix = texturesInfo.coverageMatrix;
 			maximumDescentLevel = pyramidLevels;
