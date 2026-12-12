@@ -65,7 +65,9 @@ namespace ProceduralMeshes {
         public List<int3> textureBands;
 		public List<int> textureOffsets;
 		public List<int> textureGains;	
-
+		public List<List<Color>> texturePseudocolorSteps = new List<List<Color>>();
+		public List<List<float>> texturePseudoColorStepPositions = new List<List<float>>();
+		public List<bool> texturePseudocolorContinuous = new List<bool>();
 		public List<List<int2>> textureBandRangeValues = new List<List<int2>>(); 
 		int numberOfTextures;
 		int maximumDescentLevel;
@@ -233,7 +235,7 @@ namespace ProceduralMeshes {
 			numberOfLevels = meshTilingScheme.numberOfLevels;
 			deepestLevel = meshTilingScheme.deepestLevel;
 			tileRanges = new List<int4>(meshTilingScheme.tileRanges.GetRange(0,numberOfLevels));
-			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles, textureBands, textureOffsets, textureGains, textureBandRangeValues);
+			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles, textureBands, textureOffsets, textureGains, textureBandRangeValues, textureDisplayModes, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous);
 			toBeRemoved = nextTileFamily.GenerateTileMeshes();
 			tileFamily = nextTileFamily;
 			Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
@@ -383,6 +385,9 @@ namespace ProceduralMeshes {
 				textureOffsets.Add(0);
 				textureGains.Add(0);
 				textureBandRangeValues.Add(new List<int2> (Enumerable.Repeat(new int2(0,255),textureNumberOfBands[i])));
+				texturePseudocolorSteps.Add(new List<Color> { Color.white, Color.red });
+				texturePseudoColorStepPositions.Add(new List<float> {0f,1f});
+				texturePseudocolorContinuous.Add(true);
 			}
 
 			levelRanges = texturesInfo.levelRanges;

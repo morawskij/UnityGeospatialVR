@@ -25,7 +25,11 @@ namespace ProceduralMeshes {
         List<int3> textureBands;
         List<int> textureOffsets;
         List<int> textureGains;
+        List<int> textureDisplayModes;
         List<List<int2>> textureBandRangeValues;
+		List<List<Color>> texturePseudocolorSteps;
+		List<List<float>> texturePseudoColorStepPositions;
+		List<bool> texturePseudocolorContinuous;
         string projectName;
         ExternalElevationLoader elevationLoader;
         int numberOfTextures;
@@ -38,7 +42,7 @@ namespace ProceduralMeshes {
 		float zScaleFactor;
         float verticalScaleFactor;
         float overallScaleFactor;
-        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues)
+        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<int> textureDisplayModes, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudocolorStepPositions, List<bool> texturePseudocolorContinuous)
         {
             this.deepestLevel = deepestLevel;
             this.numberOfLevels = numberOfLevels;
@@ -65,6 +69,10 @@ namespace ProceduralMeshes {
             this.textureOffsets = textureOffsets;
             this.textureGains = textureGains;
             this.textureBandRangeValues = textureBandRangeValues;
+            this.textureDisplayModes = textureDisplayModes;
+            this.texturePseudocolorSteps = texturePseudocolorSteps;
+            this.texturePseudoColorStepPositions = texturePseudocolorStepPositions;
+            this.texturePseudocolorContinuous = texturePseudocolorContinuous;
         }
 
         public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
@@ -293,7 +301,7 @@ namespace ProceduralMeshes {
                     continue;
                 }
                 int3 textureTileNumbers = LevelExcessTextureInfo(level, texturePyramidLevels[textureOrder[i]]-1, tileX, tileZ);
-                if (textureBands[textureOrder[i]].x%3 == 0 && textureBands[textureOrder[i]].y == textureBands[textureOrder[i]].x +1 && textureBands[textureOrder[i]].z == textureBands[textureOrder[i]].y + 1)
+                if ((textureBands[textureOrder[i]].x%3 == 0 && textureBands[textureOrder[i]].y == textureBands[textureOrder[i]].x +1 && textureBands[textureOrder[i]].z == textureBands[textureOrder[i]].y + 1) || textureDisplayModes[textureOrder[i]]<2)
                 {
                 string bonusString = textureBands[textureOrder[i]].x >2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
                 var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);                    
@@ -395,9 +403,18 @@ namespace ProceduralMeshes {
                 for (var j=0; j<pixels.Length; j++)
                 {
                     Color source = newPixels[j];
-                    source.a *= textureOpacities[textureOrder[i]];
-                    pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed,valueRangeGreen,valueRangeBlue);
-                } 
+                    if (textureDisplayModes[textureOrder[i]]==1)
+                    {
+                        source = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),texturePseudocolorSteps[textureOrder[i]],texturePseudoColorStepPositions[textureOrder[i]],texturePseudocolorContinuous[textureOrder[i]]);
+                        source.a *= textureOpacities[textureOrder[i]];
+                        pixels[j] = Over(source, pixels[j]);
+                    }
+                    else
+                    {
+                        source.a *= textureOpacities[textureOrder[i]];
+                        pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed,valueRangeGreen,valueRangeBlue);            
+                    }
+                 } 
             }
             ultimateTexture.SetPixels(pixels);
             ultimateTexture.Apply();
@@ -474,7 +491,36 @@ namespace ProceduralMeshes {
         {
             return Mathf.Min(1f,Mathf.Max(0f,((value-valueRange.x)/(valueRange.y-valueRange.x)-0.5f)*Mathf.Exp(0.05f*Gain)+0.5f+Offset/255f));
         }
+        private static Color GetPseudocolor(
+            float value,
+            List<Color> pseudocolorSteps,
+            List<float> pseudocolorStepPositions,
+            bool continuous)
+        {
+            int count = pseudocolorStepPositions.Count;
 
+            if (value < pseudocolorStepPositions[0])
+                return pseudocolorSteps[0];
+
+            if (value >= pseudocolorStepPositions[count - 1])
+                return pseudocolorSteps[count - 1];
+
+            // Find the first position greater than value.
+            int upperIndex = 1;
+            while (value >= pseudocolorStepPositions[upperIndex])
+                upperIndex++;
+
+            int lowerIndex = upperIndex - 1;
+
+            if (!continuous)
+                return pseudocolorSteps[lowerIndex];
+
+            float lowerPosition = pseudocolorStepPositions[lowerIndex];
+            float upperPosition = pseudocolorStepPositions[upperIndex];
+            float t = (value - lowerPosition) / (upperPosition - lowerPosition);
+
+            return Color.Lerp(pseudocolorSteps[lowerIndex], pseudocolorSteps[upperIndex], t);
+        }
         private static Color Over(Color source, Color destination, int Offset, int Gain, float2 valueRangeRed, float2 valueRangeGreen, float2 valueRangeBlue)
         {
             float outAlpha = source.a + destination.a * (1f - source.a);
@@ -488,6 +534,23 @@ namespace ProceduralMeshes {
             result.g = (ApplyGainOffset(source.g, Offset, Gain, valueRangeGreen) * source.a +
                         destination.g * destination.a * (1f - source.a)) / outAlpha;
             result.b = (ApplyGainOffset(source.b, Offset, Gain, valueRangeBlue) * source.a +
+                        destination.b * destination.a * (1f - source.a)) / outAlpha;
+            return result;
+        }
+
+        private static Color Over(Color source, Color destination)
+        {
+            float outAlpha = source.a + destination.a * (1f - source.a);
+            if (outAlpha <= 0f)
+                return Color.clear;
+
+            Color result;
+            result.a = outAlpha;
+            result.r = (source.r * source.a +
+                        destination.r * destination.a * (1f - source.a)) / outAlpha;
+            result.g = (source.g * source.a +
+                        destination.g * destination.a * (1f - source.a)) / outAlpha;
+            result.b = (source.b * source.a +
                         destination.b * destination.a * (1f - source.a)) / outAlpha;
             return result;
         }

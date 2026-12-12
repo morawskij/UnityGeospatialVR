@@ -724,7 +724,7 @@ MonoBehaviour:
     y: 0
     z: 2
     w: 2
-  projectName: Chuntiva
+  projectName: Antarctica
   VE: 1
   textureOrder: 00000000010000000200000003000000
   textureOpacities:
@@ -742,6 +742,7 @@ MonoBehaviour:
   textureBands: []
   textureOffsets: 
   textureGains: 
+  texturePseudocolorContinuous: 
   iconTextures:
   - {fileID: 2800000, guid: 4dab7288ceac822fbaa7855beb091a2b, type: 3}
   - {fileID: 2800000, guid: 54004c0b1c4d3b826bafeab35e69bc45, type: 3}
