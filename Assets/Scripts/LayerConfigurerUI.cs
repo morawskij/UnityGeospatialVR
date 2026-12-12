@@ -792,12 +792,28 @@ namespace ProceduralMeshes {
                 textureBands[textureIndex] = new int3(textureBands[textureIndex].x, textureBands[textureIndex].x, textureBands[textureIndex].x);
                 singleBandDropdown.value = textureBands[textureIndex].x;
                 layerController.textureInfoChanged = true;
+                singleBandMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
+                .ToString(CultureInfo.InvariantCulture);
+                singleBandMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
+                .ToString(CultureInfo.InvariantCulture);
             }
             else if (selectedIndex == 2)
             {
                 multiBandDropdownRed.value = textureBands[textureIndex].x;
                 multiBandDropdownGreen.value = textureBands[textureIndex].y;
                 multiBandDropdownBlue.value = textureBands[textureIndex].z;
+                multiBandRedMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandRedMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandGreenMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].y].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandGreenMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].y].y
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandBlueMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
+                .ToString(CultureInfo.InvariantCulture);
                 layerController.textureInfoChanged = true;
             }
         }
