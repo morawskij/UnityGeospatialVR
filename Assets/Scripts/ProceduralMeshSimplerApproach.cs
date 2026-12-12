@@ -64,7 +64,9 @@ namespace ProceduralMeshes {
 		List<int> textureDisplayModes = new List<int>();
         public List<int3> textureBands;
 		public List<int> textureOffsets;
-		public List<int> textureGains;		
+		public List<int> textureGains;	
+
+		public List<List<int2>> textureBandRangeValues = new List<List<int2>>(); 
 		int numberOfTextures;
 		int maximumDescentLevel;
 		Vector3 cameraPosition;
@@ -149,7 +151,8 @@ namespace ProceduralMeshes {
 				textureNumberOfBands,
 				textureDisplayModes,
 				textureOffsets,
-				textureGains
+				textureGains,
+				textureBandRangeValues
 			);
 
 			return canvasObject;
@@ -230,7 +233,7 @@ namespace ProceduralMeshes {
 			numberOfLevels = meshTilingScheme.numberOfLevels;
 			deepestLevel = meshTilingScheme.deepestLevel;
 			tileRanges = new List<int4>(meshTilingScheme.tileRanges.GetRange(0,numberOfLevels));
-			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles, textureBands, textureOffsets, textureGains);
+			var nextTileFamily = new TileFamily(deepestLevel, numberOfLevels, new List<int4>(tileRanges.GetRange(0,numberOfLevels)), oldDeepestLevel, oldNumberOfLevels, new List<int4>(oldTileRanges.GetRange(0,oldNumberOfLevels)), midH, hRange, overallScaleFactor, zScaleFactor, projectName, elevationLoader, verticalScaleFactor, numberOfTextures, textureOrder, textureOpacities, pyramidLevels, texturePyramidLevels, textureVisibilityToggles, textureBands, textureOffsets, textureGains, textureBandRangeValues);
 			toBeRemoved = nextTileFamily.GenerateTileMeshes();
 			tileFamily = nextTileFamily;
 			Material sourceMaterial = GetComponent<MeshRenderer>().sharedMaterial;
@@ -379,6 +382,7 @@ namespace ProceduralMeshes {
 				}
 				textureOffsets.Add(0);
 				textureGains.Add(0);
+				textureBandRangeValues.Add(new List<int2> (Enumerable.Repeat(new int2(0,255),textureNumberOfBands[i])));
 			}
 
 			levelRanges = texturesInfo.levelRanges;

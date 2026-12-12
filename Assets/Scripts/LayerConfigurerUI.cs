@@ -24,6 +24,7 @@ namespace ProceduralMeshes {
         public List<int> textureDisplayModes;
         public List<int> textureOffsets;
         public List<int> textureGains;
+        public List<List<int2>> textureBandRangeValues;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -34,6 +35,14 @@ namespace ProceduralMeshes {
         TMP_Dropdown multiBandDropdownRed;
         TMP_Dropdown multiBandDropdownGreen;
         TMP_Dropdown multiBandDropdownBlue;
+        InputField singleBandMinValue;
+        InputField singleBandMaxValue;
+        InputField multiBandRedMinValue;
+        InputField multiBandRedMaxValue;
+        InputField multiBandGreenMinValue;
+        InputField multiBandGreenMaxValue;
+        InputField multiBandBlueMinValue;
+        InputField multiBandBlueMaxValue;
         private static readonly string[] displayModeNames =
         {
             "Singleband grey",
@@ -42,7 +51,7 @@ namespace ProceduralMeshes {
         };
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -52,6 +61,7 @@ namespace ProceduralMeshes {
             this.layerController = layerController;
             this.textureOffsets = textureOffsets;
             this.textureGains = textureGains;
+            this.textureBandRangeValues = textureBandRangeValues;
             GenerateUI();
         }
         public void GenerateUI()
@@ -357,6 +367,151 @@ namespace ProceduralMeshes {
             {
                 PickBand(selectedIndex, bandType);
             });
+
+            Text minReferer = CreateText(
+                            "MinReferer",
+                            bandPicker.transform,
+                            "Min:",
+                            20,
+                            FontStyle.Bold,
+                            TextAnchor.MiddleCenter
+                        );    
+
+            LayoutElement minRefererLayout = minReferer.gameObject.AddComponent<LayoutElement>();
+            minRefererLayout.minWidth = 70f;
+            minRefererLayout.preferredWidth = 70f;
+            minRefererLayout.flexibleWidth = 0f;
+            minRefererLayout.preferredHeight = 30f;                          
+
+            minReferer.horizontalOverflow = HorizontalWrapMode.Overflow;
+            minReferer.verticalOverflow = VerticalWrapMode.Overflow;                              
+
+            InputField inputMin = CreateInputField(
+                bandPicker.transform
+            );
+
+            inputMin.contentType = InputField.ContentType.IntegerNumber;
+            inputMin.characterLimit = 0;
+
+            LayoutElement inputMinLayout =
+                inputMin.gameObject.AddComponent<LayoutElement>();
+
+            inputMinLayout.preferredWidth = 60f;
+            inputMinLayout.minWidth = 60f;
+            inputMinLayout.flexibleWidth = 0f;
+            inputMinLayout.minHeight = 40f;
+            inputMinLayout.preferredHeight = 40f;
+
+            inputMin.text = textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].x
+                .ToString("0", CultureInfo.InvariantCulture);
+
+            inputMin.onEndEdit.AddListener(text =>
+            {
+                if (int.TryParse(
+                    text, out int value))
+                {
+                    value = Mathf.Min(value,textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].y);
+                    textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]] = new int2(value,textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].y);
+
+                    inputMin.SetTextWithoutNotify(
+                        value.ToString(CultureInfo.InvariantCulture)
+                    );
+
+                layerController.textureInfoChanged = true;            
+
+                }
+                else
+                {
+                    // Invalid entry: restore previous value.
+                    inputMin.SetTextWithoutNotify(
+                        textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].x
+                        .ToString(CultureInfo.InvariantCulture)
+                    );
+                }
+            });     
+
+            Text maxReferer = CreateText(
+                            "MaxReferer",
+                            bandPicker.transform,
+                            "Max:",
+                            20,
+                            FontStyle.Bold,
+                            TextAnchor.MiddleCenter
+                        );    
+
+            LayoutElement maxRefererLayout = maxReferer.gameObject.AddComponent<LayoutElement>();
+            maxRefererLayout.minWidth = 70f;
+            maxRefererLayout.preferredWidth = 70f;
+            maxRefererLayout.flexibleWidth = 0f;
+            maxRefererLayout.preferredHeight = 30f; 
+
+            maxReferer.horizontalOverflow = HorizontalWrapMode.Overflow;
+            maxReferer.verticalOverflow = VerticalWrapMode.Overflow;   
+
+            InputField inputMax = CreateInputField(
+                bandPicker.transform
+            );
+
+            inputMax.contentType = InputField.ContentType.IntegerNumber;
+            inputMax.characterLimit = 0;
+
+            LayoutElement inputMaxLayout =
+                inputMax.gameObject.AddComponent<LayoutElement>();
+
+            inputMaxLayout.preferredWidth = 60f;
+            inputMaxLayout.minWidth = 60f;
+            inputMaxLayout.flexibleWidth = 0f;
+            inputMaxLayout.minHeight = 40f;
+            inputMaxLayout.preferredHeight = 40f;
+
+            inputMax.text = textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].y
+                .ToString("0", CultureInfo.InvariantCulture);
+
+            inputMax.onEndEdit.AddListener(text =>
+            {
+                if (int.TryParse(
+                    text, out int value))
+                {
+                    value = Mathf.Max(value,textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].x);
+                    textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]] = new int2(textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].x,value);
+
+                    inputMax.SetTextWithoutNotify(
+                        value.ToString(CultureInfo.InvariantCulture)
+                    );
+
+                layerController.textureInfoChanged = true;            
+
+                }
+                else
+                {
+                    // Invalid entry: restore previous value.
+                    inputMax.SetTextWithoutNotify(
+                        textureBandRangeValues[textureIndex][textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]].y
+                        .ToString(CultureInfo.InvariantCulture)
+                    );
+                }
+            });                            
+
+            if (bandType == 0)
+            {
+                singleBandMinValue = inputMin;
+                singleBandMaxValue = inputMax;
+            }
+            else if (bandType == 1)
+            {
+                multiBandRedMinValue = inputMin;
+                multiBandRedMaxValue = inputMax;                
+            }
+            else if (bandType == 2)
+            {
+                multiBandGreenMinValue = inputMin;
+                multiBandGreenMaxValue = inputMax;                
+            }
+            else
+            {
+                multiBandBlueMinValue = inputMin;
+                multiBandBlueMaxValue = inputMax;                
+            }
             return bandDropdown;
         }
 
@@ -382,6 +537,34 @@ namespace ProceduralMeshes {
             }
 
             textureBands[textureIndex] = bands;
+            if (bandType == 0)
+            {
+                singleBandMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
+                .ToString(CultureInfo.InvariantCulture);
+                singleBandMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
+                .ToString(CultureInfo.InvariantCulture);
+            }
+            else if (bandType == 1)
+            {
+                multiBandRedMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandRedMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
+                .ToString(CultureInfo.InvariantCulture);
+            }
+            else if (bandType == 2)
+            {
+                multiBandGreenMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].y].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandGreenMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].y].y
+                .ToString(CultureInfo.InvariantCulture);                
+            }
+            else if (bandType == 3)
+            {
+                multiBandBlueMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].x
+                .ToString(CultureInfo.InvariantCulture);
+                multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
+                .ToString(CultureInfo.InvariantCulture);                
+            }
             layerController.textureInfoChanged = true;
         }
 
@@ -569,7 +752,7 @@ namespace ProceduralMeshes {
                     // Invalid entry: restore previous value.
                     input.SetTextWithoutNotify(
                         (contrast ? textureGains[textureIndex] : textureOffsets[textureIndex])
-                        .ToString("0.", CultureInfo.InvariantCulture)
+                        .ToString(CultureInfo.InvariantCulture)
                     );
                 }
             });

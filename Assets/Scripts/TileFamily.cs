@@ -25,6 +25,7 @@ namespace ProceduralMeshes {
         List<int3> textureBands;
         List<int> textureOffsets;
         List<int> textureGains;
+        List<List<int2>> textureBandRangeValues;
         string projectName;
         ExternalElevationLoader elevationLoader;
         int numberOfTextures;
@@ -37,7 +38,7 @@ namespace ProceduralMeshes {
 		float zScaleFactor;
         float verticalScaleFactor;
         float overallScaleFactor;
-        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains)
+        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues)
         {
             this.deepestLevel = deepestLevel;
             this.numberOfLevels = numberOfLevels;
@@ -63,6 +64,7 @@ namespace ProceduralMeshes {
             this.textureBands = textureBands;
             this.textureOffsets = textureOffsets;
             this.textureGains = textureGains;
+            this.textureBandRangeValues = textureBandRangeValues;
         }
 
         public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
@@ -283,6 +285,9 @@ namespace ProceduralMeshes {
             Array.Fill(pixels, Color.clear);
             for (var i=0; i<numberOfTextures; i++)
             {
+                float2 valueRangeRed = new float2 (textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].x].x/255f, textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].x].y/255f);
+                float2 valueRangeGreen = new float2 (textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].y].x/255f, textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].y].y/255f);
+                float2 valueRangeBlue = new float2 (textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].z].x/255f, textureBandRangeValues[textureOrder[i]][textureBands[textureOrder[i]].z].y/255f);
                 if (!textureVisibilityToggles[textureOrder[i]])
                 {
                     continue;
@@ -391,7 +396,7 @@ namespace ProceduralMeshes {
                 {
                     Color source = newPixels[j];
                     source.a *= textureOpacities[textureOrder[i]];
-                    pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]]);
+                    pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed,valueRangeGreen,valueRangeBlue);
                 } 
             }
             ultimateTexture.SetPixels(pixels);
@@ -465,12 +470,12 @@ namespace ProceduralMeshes {
             return new int4(xRange.x, zRange.x, xRange.y, zRange.y);
         }
 
-        private static float ApplyGainOffset(float value, float Offset, float Gain)
+        private static float ApplyGainOffset(float value, float Offset, float Gain, float2 valueRange)
         {
-            return Mathf.Min(1f,Mathf.Max(0f,(value-0.5f)*Mathf.Exp(0.05f*Gain)+0.5f+Offset/255f));
+            return Mathf.Min(1f,Mathf.Max(0f,((value-valueRange.x)/(valueRange.y-valueRange.x)-0.5f)*Mathf.Exp(0.05f*Gain)+0.5f+Offset/255f));
         }
 
-        private static Color Over(Color source, Color destination, int Offset, int Gain)
+        private static Color Over(Color source, Color destination, int Offset, int Gain, float2 valueRangeRed, float2 valueRangeGreen, float2 valueRangeBlue)
         {
             float outAlpha = source.a + destination.a * (1f - source.a);
             if (outAlpha <= 0f)
@@ -478,11 +483,11 @@ namespace ProceduralMeshes {
 
             Color result;
             result.a = outAlpha;
-            result.r = (ApplyGainOffset(source.r, Offset, Gain) * source.a +
+            result.r = (ApplyGainOffset(source.r, Offset, Gain, valueRangeRed) * source.a +
                         destination.r * destination.a * (1f - source.a)) / outAlpha;
-            result.g = (ApplyGainOffset(source.g, Offset, Gain) * source.a +
+            result.g = (ApplyGainOffset(source.g, Offset, Gain, valueRangeGreen) * source.a +
                         destination.g * destination.a * (1f - source.a)) / outAlpha;
-            result.b = (ApplyGainOffset(source.b, Offset, Gain) * source.a +
+            result.b = (ApplyGainOffset(source.b, Offset, Gain, valueRangeBlue) * source.a +
                         destination.b * destination.a * (1f - source.a)) / outAlpha;
             return result;
         }
