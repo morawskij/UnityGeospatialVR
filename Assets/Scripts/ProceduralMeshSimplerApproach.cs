@@ -69,6 +69,7 @@ namespace ProceduralMeshes {
 		public List<List<float>> texturePseudoColorStepPositions = new List<List<float>>();
 		public List<bool> texturePseudocolorContinuous = new List<bool>();
 		public List<List<int2>> textureBandRangeValues = new List<List<int2>>(); 
+        public List<int> texturePseudocolorIndexes = new List<int>();
 		int numberOfTextures;
 		int maximumDescentLevel;
 		Vector3 cameraPosition;
@@ -154,7 +155,11 @@ namespace ProceduralMeshes {
 				textureDisplayModes,
 				textureOffsets,
 				textureGains,
-				textureBandRangeValues
+				textureBandRangeValues,
+				texturePseudocolorSteps,
+				texturePseudoColorStepPositions,
+				texturePseudocolorContinuous,
+				texturePseudocolorIndexes
 			);
 
 			return canvasObject;
@@ -388,6 +393,7 @@ namespace ProceduralMeshes {
 				texturePseudocolorSteps.Add(new List<Color> { Color.white, Color.red });
 				texturePseudoColorStepPositions.Add(new List<float> {0f,1f});
 				texturePseudocolorContinuous.Add(true);
+				texturePseudocolorIndexes.Add(0);
 			}
 
 			levelRanges = texturesInfo.levelRanges;

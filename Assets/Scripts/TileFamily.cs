@@ -405,9 +405,13 @@ namespace ProceduralMeshes {
                     Color source = newPixels[j];
                     if (textureDisplayModes[textureOrder[i]]==1)
                     {
-                        source = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),texturePseudocolorSteps[textureOrder[i]],texturePseudoColorStepPositions[textureOrder[i]],texturePseudocolorContinuous[textureOrder[i]]);
-                        source.a *= textureOpacities[textureOrder[i]];
-                        pixels[j] = Over(source, pixels[j]);
+                        Color newSource = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),texturePseudocolorSteps[textureOrder[i]],texturePseudoColorStepPositions[textureOrder[i]],texturePseudocolorContinuous[textureOrder[i]]);
+                        if (source.a == 0f)
+                        {
+                            newSource.a = 0f;
+                        }
+                        newSource.a *= textureOpacities[textureOrder[i]];
+                        pixels[j] = Over(newSource, pixels[j]);
                     }
                     else
                     {

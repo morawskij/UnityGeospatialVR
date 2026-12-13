@@ -25,6 +25,10 @@ namespace ProceduralMeshes {
         public List<int> textureOffsets;
         public List<int> textureGains;
         public List<List<int2>> textureBandRangeValues;
+        List<List<Color>> texturePseudocolorSteps;
+        List<List<float>> texturePseudoColorStepPositions;
+        List<bool> texturePseudocolorContinuous;
+        public List<int> texturePseudocolorIndexes;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -49,9 +53,11 @@ namespace ProceduralMeshes {
             "Singleband pseudocolor",
             "Multiband color"
         };
+        private readonly List<Sprite> colorRampPreviewSprites = new List<Sprite>();
+        private readonly List<Texture2D> colorRampPreviewTextures = new List<Texture2D>();        
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -62,6 +68,10 @@ namespace ProceduralMeshes {
             this.textureOffsets = textureOffsets;
             this.textureGains = textureGains;
             this.textureBandRangeValues = textureBandRangeValues;
+            this.texturePseudocolorSteps = texturePseudocolorSteps;
+            this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+            this.texturePseudocolorContinuous = texturePseudocolorContinuous;
+            this.texturePseudocolorIndexes = texturePseudocolorIndexes;
             GenerateUI();
         }
         public void GenerateUI()
@@ -199,11 +209,36 @@ namespace ProceduralMeshes {
 
             CreateBrightnessContrastArea(panel.transform);
 
+            Canvas.ForceUpdateCanvases();
+
+            float widestModePanelWidth = 0f;
+
+            for (int i = 0; i < displayModePanels.Length; i++)
+            {
+                RectTransform modePanelRect =
+                    displayModePanels[i].GetComponent<RectTransform>();
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate(modePanelRect);
+                widestModePanelWidth = Mathf.Max(
+                    widestModePanelWidth,
+                    LayoutUtility.GetPreferredWidth(modePanelRect)
+                );
+            }
+
+            // The configure panel has 8 units of horizontal padding on each side.
+            float requiredWidth = widestModePanelWidth + 16f;
+            float targetWidth = Mathf.Max(panelRect.rect.width, requiredWidth);
+
+            panelRect.SetSizeWithCurrentAnchors(
+                RectTransform.Axis.Horizontal,
+                targetWidth
+            );
+
             dropdown.onValueChanged.AddListener(SetVisibleDisplayMode);
             SetVisibleDisplayMode(dropdown.value);
         }
 
-        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption)
+        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption, bool useImages = false)
         {
 
             TMP_Dropdown dropdownPrefab = Resources.Load<TMP_Dropdown>("UI/ModeDropdown");
@@ -214,6 +249,18 @@ namespace ProceduralMeshes {
             }            
 
             TMP_Dropdown dropdown = Instantiate(dropdownPrefab, parent, false);
+
+            if (!useImages)
+            {
+                if (dropdown.itemImage != null)
+                    dropdown.itemImage.gameObject.SetActive(false);
+
+                if (dropdown.captionImage != null)
+                    dropdown.captionImage.gameObject.SetActive(false);
+
+                dropdown.itemImage = null;
+                dropdown.captionImage = null;
+            }
 
             LayoutElement dropdownLayout = dropdown.GetComponent<LayoutElement>();
             if (dropdownLayout == null)
@@ -250,6 +297,49 @@ namespace ProceduralMeshes {
                 optionText.overflowMode = TextOverflowModes.Overflow;
             }            
 
+            const float previewWidth = 120f;
+            const float previewHeight = 20f;
+            const float previewLeft = 8f;
+            const float textGap = 8f;
+
+            float textLeft = useImages
+                ? previewLeft + previewWidth + textGap
+                : 24f;
+
+            if (dropdown.itemText != null)
+            {
+                RectTransform labelRect = dropdown.itemText.rectTransform;
+                labelRect.offsetMin = new Vector2(textLeft, 0.5f);
+                labelRect.offsetMax = new Vector2(-8f, 0.5f);
+
+                dropdown.itemText.enableWordWrapping = false;
+                dropdown.itemText.overflowMode = TextOverflowModes.Overflow;
+            }
+
+            if (useImages)
+            {
+                ConfigureRampImage(dropdown.itemImage, previewLeft, previewWidth, previewHeight);
+                ConfigureRampImage(dropdown.captionImage, previewLeft, previewWidth, previewHeight);
+
+                if (dropdown.itemText != null)
+                {
+                    RectTransform textRect = dropdown.itemText.rectTransform;
+                    textRect.offsetMin = new Vector2(
+                        previewLeft + previewWidth + textGap,
+                        0.5f
+                    );
+                }
+
+                if (dropdown.captionText != null)
+                {
+                    RectTransform textRect = dropdown.captionText.rectTransform;
+                    textRect.offsetMin = new Vector2(
+                        previewLeft + previewWidth + textGap,
+                        0f
+                    );
+                }
+            }
+
             Toggle templateItem = dropdown.template != null
                 ? dropdown.template.GetComponentInChildren<Toggle>(true)
                 : null;     
@@ -285,7 +375,8 @@ namespace ProceduralMeshes {
             }
 
             const float dropdownPadding = 50f;
-            float desiredWidth = Mathf.Ceil(longestLabelWidth + dropdownPadding);
+            float previewSpace = useImages ? previewLeft + previewWidth + textGap : 0f;
+            float desiredWidth = Mathf.Ceil(longestLabelWidth + dropdownPadding + previewSpace);
 
             dropdownLayout.minWidth = desiredWidth;
             dropdownLayout.preferredWidth = desiredWidth;
@@ -330,6 +421,33 @@ namespace ProceduralMeshes {
 
         return dropdown;
             
+        }
+
+        private void ConfigureRampImage(
+            Image image,
+            float left,
+            float width,
+            float height)
+        {
+            if (image == null)
+                return;
+
+            image.gameObject.SetActive(true);
+            image.enabled = true;
+            image.preserveAspect = false;
+            image.raycastTarget = false;
+
+            LayoutElement layout = image.GetComponent<LayoutElement>();
+            if (layout == null)
+                layout = image.gameObject.AddComponent<LayoutElement>();
+            layout.ignoreLayout = true;
+
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(left, 0f);
+            rect.sizeDelta = new Vector2(width, height);
         }
 
         private TMP_Dropdown BandPicker(Transform parent, string bandName, int bandType, float bandLabelWidth)
@@ -591,6 +709,12 @@ namespace ProceduralMeshes {
             {
                 singleBandDropdown = BandPicker(modePanel.transform, "Grey",0, 105f);
             }
+            else if (modeName == "Singleband pseudocolor")
+            {
+                singleBandDropdown = BandPicker(modePanel.transform, "Pseudocolor",0, 200f);
+                //CreatePseudocolorManagementArea(modePanel.transform);
+                TMP_Dropdown colorRampDropdown = ColorRampDropdown(modePanel.transform);
+            }
             else if (modeName == "Multiband color")
             {
                 multiBandDropdownRed = BandPicker(modePanel.transform, "Red",1, 120f);
@@ -600,6 +724,151 @@ namespace ProceduralMeshes {
 
             return modePanel;
         }
+
+        /*private void CreatePseudocolorManagementArea(Transform parent)
+        {
+            
+        }*/
+
+        private TMP_Dropdown ColorRampDropdown(Transform parent)
+        {
+            string[] rampNames =
+            {
+                "Greyscale",
+                "Viridis",
+                "Plasma",
+                "Inferno",
+                "Blue-White-Red"
+            };
+
+            string[][] rampStops =
+            {
+                new[] {"#000000", "#FFFFFF"},
+                new[] { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" },
+                new[] { "#0D0887", "#7E03A8", "#CC4778", "#F89540", "#F0F921" },
+                new[] { "#000004", "#57106E", "#BC3754", "#F98E09", "#FCFFA4" },
+                new[] { "#2C7BB6", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D7191C" }
+            };
+
+            float[][] rampStopPositions =
+            {
+                new[] {0f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}
+            };
+
+            var ramps = new List<Gradient>();
+            var dropdown = CreateDropdown(
+                parent,
+                new List<string>(rampNames),
+                48f,
+                texturePseudocolorIndexes[textureIndex],
+                useImages: true
+            );
+
+            dropdown.ClearOptions();
+
+            for (int i = 0; i < rampNames.Length; i++)
+            {
+                Gradient ramp = CreateGradient(rampStops[i], rampStopPositions[i]);
+                ramps.Add(ramp);
+
+                Sprite preview = CreateRampPreview(ramp);
+                dropdown.options.Add(
+                    new TMP_Dropdown.OptionData(rampNames[i], preview, Color.white)
+                );
+            }
+
+            dropdown.SetValueWithoutNotify(texturePseudocolorIndexes[textureIndex]);
+            dropdown.RefreshShownValue();
+
+            ApplyColorRamp(dropdown.value, ramps);
+
+            dropdown.onValueChanged.AddListener(selectedIndex =>
+            {
+                ApplyColorRamp(selectedIndex, ramps);
+            });
+
+            return dropdown;
+        }
+
+        private Gradient CreateGradient(string[] hexStops, float[] hexStopPositions)
+        {
+            var colorKeys = new GradientColorKey[hexStops.Length];
+
+            for (int i = 0; i < hexStops.Length; i++)
+            {
+                ColorUtility.TryParseHtmlString(hexStops[i], out Color color);
+                colorKeys[i] = new GradientColorKey(
+                    color,
+                    hexStopPositions[i]
+                );
+            }
+
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                colorKeys,
+                new[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(1f, 1f)
+                }
+            );
+
+            return gradient;
+        }        
+
+        private Sprite CreateRampPreview(Gradient ramp)
+        {
+            const int width = 128;
+            const int height = 16;
+
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color[width * height];
+
+            for (int x = 0; x < width; x++)
+            {
+                Color color = ramp.Evaluate(x / (float)(width - 1));
+
+                for (int y = 0; y < height; y++)
+                    pixels[y * width + x] = color;
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+
+            Sprite sprite = Sprite.Create(
+                texture,
+                new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f)
+            );
+
+            colorRampPreviewTextures.Add(texture);
+            colorRampPreviewSprites.Add(sprite);
+
+            return sprite;
+        }
+
+        private void ApplyColorRamp(int selectedIndex, List<Gradient> ramps)
+        {
+            Gradient ramp = ramps[selectedIndex];
+            GradientColorKey[] colorKeys = ramp.colorKeys;
+
+            var steps = new List<Color>();
+            var positions = new List<float>();
+
+            for (int i = 0; i < colorKeys.Length; i++)
+            {
+                positions.Add(colorKeys[i].time);
+                steps.Add(ramp.Evaluate(colorKeys[i].time));
+            }
+
+            texturePseudocolorSteps[textureIndex] = steps;
+            texturePseudoColorStepPositions[textureIndex] = positions;
+            texturePseudocolorContinuous[textureIndex] = true;
+            texturePseudocolorIndexes[textureIndex] = selectedIndex;
+            layerController.textureInfoChanged = true;
+        }        
 
         private void CreateBrightnessContrastArea(Transform parent)
         {
