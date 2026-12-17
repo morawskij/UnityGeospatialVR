@@ -724,7 +724,7 @@ MonoBehaviour:
     y: 0
     z: 2
     w: 2
-  projectName: PeaceVallis
+  projectName: Chuntiva
   VE: 1
   textureOrder: 00000000010000000200000003000000
   textureOpacities:
@@ -743,11 +743,14 @@ MonoBehaviour:
   textureOffsets: 
   textureGains: 
   texturePseudocolorContinuous: 
+  texturePseudocolorIndexes: 
   iconTextures:
   - {fileID: 2800000, guid: 4dab7288ceac822fbaa7855beb091a2b, type: 3}
   - {fileID: 2800000, guid: 54004c0b1c4d3b826bafeab35e69bc45, type: 3}
+  - {fileID: 2800000, guid: 701d754f0e2301dfca17699e9d9b5ea8, type: 3}
   - {fileID: 2800000, guid: 2e3107ca1ee7c844795860cfdb4a106c, type: 3}
   - {fileID: 2800000, guid: aee66b3b2ae25a0d7942e69575fbc914, type: 3}
+  - {fileID: 2800000, guid: b6e9070c7b33b8cbb9a2ec6ea6c62414, type: 3}
   - {fileID: 2800000, guid: d208bb126120108db80db8f22c7328fc, type: 3}
 --- !u!1 &1302986972
 GameObject:

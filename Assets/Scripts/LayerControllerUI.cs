@@ -725,14 +725,37 @@ public class LayerControllerUI : MonoBehaviour
 
         });
 
-        // Move up.
-        Button upButton = CreateIconButton(
+        // Move to top
+        Button toTopButton = CreateIconButton(
             row.transform,
             iconTextures[2],
-            "Move layer up"
+            "Move to top"
         );
 
         if (displayIndex >0)
+        {
+            toTopButton.interactable = true;
+        }
+        else
+        {
+            toTopButton.interactable = false;
+            RawImage icon = toTopButton.GetComponentInChildren<RawImage>();
+            icon.color = new Color(0.4f, 0.4f, 0.4f, 0.75f);
+        }
+
+        toTopButton.onClick.AddListener(() =>
+        {
+            MoveLayer(displayIndex, 0);
+        });
+
+        // Move up.
+        Button upButton = CreateIconButton(
+            row.transform,
+            iconTextures[3],
+            "Move layer up"
+        );
+
+        if (displayIndex > 0)
         {
             upButton.interactable = true;
         }
@@ -743,7 +766,6 @@ public class LayerControllerUI : MonoBehaviour
             icon.color = new Color(0.4f, 0.4f, 0.4f, 0.75f);
         }
 
-        upButton.interactable = displayIndex > 0;
 
         upButton.onClick.AddListener(() =>
         {
@@ -753,11 +775,11 @@ public class LayerControllerUI : MonoBehaviour
         // Move down.
         Button downButton = CreateIconButton(
             row.transform,
-            iconTextures[3],
+            iconTextures[4],
             "Move layer down"
         );
 
-        if (displayIndex < textureOrder.Count - 1)
+        if (displayIndex < numberOfTextures - 1)
         {
             downButton.interactable = true;
         }
@@ -773,10 +795,33 @@ public class LayerControllerUI : MonoBehaviour
             MoveLayer(displayIndex, displayIndex + 1);
         });
 
+        // Move to bottom.
+        Button toBottomButton = CreateIconButton(
+            row.transform,
+            iconTextures[5],
+            "Move to bottom"
+        );
+
+        if (displayIndex < numberOfTextures  - 1)
+        {
+            toBottomButton.interactable = true;
+        }
+        else
+        {
+            toBottomButton.interactable = false;
+            RawImage icon = toBottomButton.GetComponentInChildren<RawImage>();
+            icon.color = new Color(0.4f, 0.4f, 0.4f, 0.75f);
+        }
+
+        toBottomButton.onClick.AddListener(() =>
+        {
+            MoveLayer(displayIndex, numberOfTextures  - 1);
+        });        
+
         // Zoom to layer.
         Button zoomButton = CreateIconButton(
             row.transform,
-            iconTextures[4],
+            iconTextures[6],
             "Zoom to layer"
         );
 

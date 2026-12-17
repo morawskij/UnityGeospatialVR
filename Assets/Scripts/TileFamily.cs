@@ -303,7 +303,7 @@ namespace ProceduralMeshes {
                 int3 textureTileNumbers = LevelExcessTextureInfo(level, texturePyramidLevels[textureOrder[i]]-1, tileX, tileZ);
                 if ((textureBands[textureOrder[i]].x%3 == 0 && textureBands[textureOrder[i]].y == textureBands[textureOrder[i]].x +1 && textureBands[textureOrder[i]].z == textureBands[textureOrder[i]].y + 1) || textureDisplayModes[textureOrder[i]]<2)
                 {
-                string bonusString = textureBands[textureOrder[i]].x >2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
+                string bonusString = textureBands[textureOrder[i]].x > 2 ? $"_{(int)(textureBands[textureOrder[i]].x/3)}" : "";
                 var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);                    
                     string path = Path.Combine(
                         "Projects",
@@ -332,7 +332,7 @@ namespace ProceduralMeshes {
                         }              
                     }
                     else {                  
-                        Array.Fill(newPixels, Color.clear); 
+                        Array.Fill(newPixels, Color.clear);
                     }                
                     UnityEngine.Object.Destroy(texture);      
                 }

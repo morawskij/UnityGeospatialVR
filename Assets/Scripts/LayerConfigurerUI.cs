@@ -54,7 +54,10 @@ namespace ProceduralMeshes {
             "Multiband color"
         };
         private readonly List<Sprite> colorRampPreviewSprites = new List<Sprite>();
-        private readonly List<Texture2D> colorRampPreviewTextures = new List<Texture2D>();        
+        private readonly List<Texture2D> colorRampPreviewTextures = new List<Texture2D>();  
+
+        private readonly List<Sprite> colorRampPreviewSpritesNonContinuous = new List<Sprite>();
+        private readonly List<Texture2D> colorRampPreviewTexturesNonContinuous = new List<Texture2D>();        
 
         private GameObject[] displayModePanels;
         public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, LayerControllerUI layerController)
@@ -313,6 +316,7 @@ namespace ProceduralMeshes {
                 labelRect.offsetMax = new Vector2(-8f, 0.5f);
 
                 dropdown.itemText.enableWordWrapping = false;
+                //dropdown.itemText.textWrappingMode = 
                 dropdown.itemText.overflowMode = TextOverflowModes.Overflow;
             }
 
@@ -690,7 +694,6 @@ namespace ProceduralMeshes {
         {
             GameObject modePanel = CreateUIObject(modeName, parent);
 
-
             RectTransform modeRect = modePanel.GetComponent<RectTransform>();
             modeRect.anchorMin = Vector2.zero;
             modeRect.anchorMax = Vector2.one;
@@ -712,8 +715,7 @@ namespace ProceduralMeshes {
             else if (modeName == "Singleband pseudocolor")
             {
                 singleBandDropdown = BandPicker(modePanel.transform, "Pseudocolor",0, 200f);
-                //CreatePseudocolorManagementArea(modePanel.transform);
-                TMP_Dropdown colorRampDropdown = ColorRampDropdown(modePanel.transform);
+                CreatePseudocolorManagementArea(modePanel.transform);
             }
             else if (modeName == "Multiband color")
             {
@@ -725,10 +727,112 @@ namespace ProceduralMeshes {
             return modePanel;
         }
 
-        /*private void CreatePseudocolorManagementArea(Transform parent)
+        private void CreatePseudocolorManagementArea(Transform parent)
         {
-            
-        }*/
+            GameObject pseudocolorManager =
+                CreateUIObject("PseudocolorManagement", parent);
+
+            HorizontalLayoutGroup layout =
+                pseudocolorManager.AddComponent<HorizontalLayoutGroup>();
+
+            layout.spacing = 8f;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            TMP_Dropdown colorRampDropdown =
+                ColorRampDropdown(pseudocolorManager.transform);
+
+            Toggle continuousToggle =
+                CreatePseudocolorContinuousToggle(pseudocolorManager.transform);
+
+            continuousToggle.SetIsOnWithoutNotify(
+                texturePseudocolorContinuous[textureIndex]
+            );
+
+            continuousToggle.onValueChanged.AddListener(isContinuous =>
+            {
+                OnPseudocolorContinuousChanged(isContinuous);
+                UpdateColorRampDropdownSprites(colorRampDropdown, isContinuous);
+            });
+
+            Button modifyButtom = CreateIconButton(pseudocolorManager.transform, "Modify"); 
+
+            modifyButtom.gameObject.AddComponent<PseudocolorHandler>()
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, layerController);
+                        
+        }
+
+        private void OnPseudocolorContinuousChanged(bool isContinuous)
+        {
+            texturePseudocolorContinuous[textureIndex] = isContinuous;
+            layerController.textureInfoChanged = true;            
+        }
+
+        private void UpdateColorRampDropdownSprites(
+            TMP_Dropdown dropdown,
+            bool isContinuous)
+        {
+            List<Sprite> previews = isContinuous
+                ? colorRampPreviewSprites
+                : colorRampPreviewSpritesNonContinuous;
+
+            for (int i = 0; i < dropdown.options.Count; i++)
+                dropdown.options[i].image = previews[i];
+
+            dropdown.RefreshShownValue();
+        }
+
+        private Toggle CreatePseudocolorContinuousToggle(Transform parent)
+        {
+            GameObject toggleObject = CreateUIObject("ContinuousToggle", parent);
+            RectTransform toggleRect = toggleObject.GetComponent<RectTransform>();
+            toggleRect.sizeDelta = new Vector2(24f, 24f);
+
+            LayoutElement toggleLayout = toggleObject.AddComponent<LayoutElement>();
+            toggleLayout.minWidth = 24f;
+            toggleLayout.preferredWidth = 24f;
+            toggleLayout.minHeight = 24f;
+            toggleLayout.preferredHeight = 24f;
+
+            Image background = toggleObject.AddComponent<Image>();
+            background.color = Color.white;
+
+            Toggle toggle = toggleObject.AddComponent<Toggle>();
+            toggle.targetGraphic = background;
+
+            GameObject checkmarkObject =
+                CreateUIObject("Checkmark", toggleObject.transform);
+
+            RectTransform checkmarkRect =
+                checkmarkObject.GetComponent<RectTransform>();
+            checkmarkRect.anchorMin = new Vector2(0.5f, 0.5f);
+            checkmarkRect.anchorMax = new Vector2(0.5f, 0.5f);
+            checkmarkRect.sizeDelta = new Vector2(14f, 14f);
+
+            Image checkmark = checkmarkObject.AddComponent<Image>();
+            checkmark.color = Color.black;
+            toggle.graphic = checkmark;
+
+            Text label = CreateText(
+                "ContinuousLabel",
+                parent,
+                "Continuous",
+                18,
+                FontStyle.Normal,
+                TextAnchor.MiddleLeft
+            );
+
+            LayoutElement labelLayout = label.gameObject.AddComponent<LayoutElement>();
+            labelLayout.minWidth = label.preferredWidth;
+            labelLayout.preferredWidth = label.preferredWidth;
+            labelLayout.minHeight = 24f;
+            labelLayout.preferredHeight = 24f;
+
+            return toggle;
+        }
 
         private TMP_Dropdown ColorRampDropdown(Transform parent)
         {
@@ -820,16 +924,38 @@ namespace ProceduralMeshes {
         {
             const int width = 128;
             const int height = 16;
+            Color color = default;
 
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var pixels = new Color[width * height];
+            var textureNonContinuous = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixelsNonContinuous = new Color[width * height];
 
             for (int x = 0; x < width; x++)
             {
-                Color color = ramp.Evaluate(x / (float)(width - 1));
+                color = ramp.Evaluate(x / (float)(width - 1));
 
                 for (int y = 0; y < height; y++)
                     pixels[y * width + x] = color;
+            }  
+            GradientColorKey[] colorKeys = ramp.colorKeys;
+            int x2 = 0;
+            for (int i = 1; i < colorKeys.Length; i++)
+            {
+                color = ramp.Evaluate(colorKeys[i-1].time);
+                while(x2 / (float)(width - 1) < colorKeys[i].time)
+                {
+                    for (int y = 0; y < height; y++)
+                        pixelsNonContinuous[y * width + x2] = color;                            
+                    x2++;
+                }
+            }
+            color = ramp.Evaluate(colorKeys[colorKeys.Length-1].time);
+            while(x2 / (float)(width - 1) < 1f)
+            {
+                for (int y = 0; y < height; y++)
+                    pixelsNonContinuous[y * width + x2] = color;                            
+                x2++;
             }
 
             texture.SetPixels(pixels);
@@ -837,8 +963,19 @@ namespace ProceduralMeshes {
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
 
+            textureNonContinuous.SetPixels(pixelsNonContinuous);
+            textureNonContinuous.Apply();
+            textureNonContinuous.wrapMode = TextureWrapMode.Clamp;
+            textureNonContinuous.filterMode = FilterMode.Bilinear;
+
             Sprite sprite = Sprite.Create(
                 texture,
+                new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f)
+            );
+
+            Sprite spriteNonContinuous = Sprite.Create(
+                textureNonContinuous,
                 new Rect(0, 0, width, height),
                 new Vector2(0.5f, 0.5f)
             );
@@ -846,7 +983,11 @@ namespace ProceduralMeshes {
             colorRampPreviewTextures.Add(texture);
             colorRampPreviewSprites.Add(sprite);
 
-            return sprite;
+            colorRampPreviewTexturesNonContinuous.Add(textureNonContinuous);
+            colorRampPreviewSpritesNonContinuous.Add(spriteNonContinuous);
+
+
+            return texturePseudocolorContinuous[textureIndex] ? sprite : spriteNonContinuous;
         }
 
         private void ApplyColorRamp(int selectedIndex, List<Gradient> ramps)
@@ -865,7 +1006,6 @@ namespace ProceduralMeshes {
 
             texturePseudocolorSteps[textureIndex] = steps;
             texturePseudoColorStepPositions[textureIndex] = positions;
-            texturePseudocolorContinuous[textureIndex] = true;
             texturePseudocolorIndexes[textureIndex] = selectedIndex;
             layerController.textureInfoChanged = true;
         }        
@@ -1060,7 +1200,6 @@ namespace ProceduralMeshes {
             {
                 textureBands[textureIndex] = new int3(textureBands[textureIndex].x, textureBands[textureIndex].x, textureBands[textureIndex].x);
                 singleBandDropdown.value = textureBands[textureIndex].x;
-                layerController.textureInfoChanged = true;
                 singleBandMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
                 .ToString(CultureInfo.InvariantCulture);
                 singleBandMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
@@ -1083,8 +1222,8 @@ namespace ProceduralMeshes {
                 .ToString(CultureInfo.InvariantCulture);
                 multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
                 .ToString(CultureInfo.InvariantCulture);
-                layerController.textureInfoChanged = true;
             }
+            layerController.textureInfoChanged = true;
         }
 
         private GameObject CreateUIObject(
@@ -1238,7 +1377,7 @@ namespace ProceduralMeshes {
         private InputField CreateInputField(Transform parent)
         {
             GameObject inputObject = CreateUIObject(
-                "OpacityInput",
+                "TextInput",
                 parent
             );
 
@@ -1307,7 +1446,60 @@ namespace ProceduralMeshes {
             return input;
         }
 
+        private Button CreateIconButton(
+            Transform parent,
+            string symbol)
+        {
+            GameObject buttonObject = CreateUIObject(
+                symbol,
+                parent
+            );
 
+            Image buttonBackground = buttonObject.AddComponent<Image>();
+            buttonBackground.color = new Color(0.8f, 0.8f, 0.8f, 1f);
+
+            Outline border = buttonObject.AddComponent<Outline>();
+            border.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            border.effectDistance = new Vector2(2f, 2f);
+            border.useGraphicAlpha = true;
+
+            Shadow shadow = buttonObject.AddComponent<Shadow>();
+            border.effectColor = new Color(0f, 0f, 0f, 1f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            shadow.useGraphicAlpha = true;
+
+            Button button =
+                buttonObject.AddComponent<Button>();
+
+            button.targetGraphic = buttonBackground;
+
+            LayoutElement layout =
+                buttonObject.AddComponent<LayoutElement>();
+
+            layout.preferredHeight = 32f;
+
+            Text icon = CreateText(
+                "Icon",
+                buttonObject.transform,
+                symbol,
+                20,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            layout.preferredWidth = Mathf.Ceil(icon.preferredWidth) + 12f;
+            layout.minWidth = layout.preferredWidth;
+
+            RectTransform iconRect =
+                icon.GetComponent<RectTransform>();
+
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+
+            return button;
+        }
         private Button CreateRoundedTextButton(
             string objectName,
             Transform parent,
@@ -1356,6 +1548,59 @@ namespace ProceduralMeshes {
 
             return button;
         } 
+
+        private sealed class PseudocolorHandler :
+            MonoBehaviour, IPointerClickHandler
+        {
+            public int textureIndex;
+            public List<List<int2>> textureBandRangeValues;
+            List<List<Color>> texturePseudocolorSteps;
+            List<List<float>> texturePseudoColorStepPositions;
+            LayerControllerUI layerController;
+
+            public void Initialize(
+                int textureIndex,
+                List<List<int2>> textureBandRangeValues,
+                List<List<Color>> texturePseudocolorSteps,
+                List<List<float>> texturePseudoColorStepPositions,
+                LayerControllerUI layerController)
+            {
+                this.textureIndex = textureIndex;
+                this.textureBandRangeValues = textureBandRangeValues;
+                this.texturePseudocolorSteps = texturePseudocolorSteps;
+                this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+                this.layerController = layerController;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+
+                GameObject canvasObject = new GameObject("PseudocolorUI_Canvas");
+
+                // Add Canvas
+                Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+                // Configure Canvas
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 12;
+
+                // Add CanvasScaler
+                CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+
+                // Add GraphicRaycaster
+                canvasObject.AddComponent<GraphicRaycaster>();
+
+                PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
+
+                // Initialize it with your project data
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, layerController);                
+            }
+        }
 
         private sealed class PanelHeaderDragHandler :
             MonoBehaviour, IBeginDragHandler, IDragHandler
