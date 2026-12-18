@@ -36,7 +36,7 @@ namespace ProceduralMeshes {
             new List<GradientStopMarker>();
         private InputField htmlColorInput;
         private Sprite UpTriangle;
-
+        private Button deleteStopButton;
         LayerControllerUI owner;
 
         public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, LayerControllerUI owner)
@@ -457,15 +457,37 @@ namespace ProceduralMeshes {
                 return;
             });        
 
-            Button deleteStopButton = CreateIconButton(
+            deleteStopButton = CreateIconButton(
                 row.transform,
                 "Delete Stop"
             );
 
             deleteStopButton.onClick.AddListener(() =>
             {
-                return;
+                DeleteCurrentStop();
             });               
+        }
+
+        private void DeleteCurrentStop()
+        {
+            texturePseudocolorSteps[textureIndex].RemoveAt(activeGradientStop);
+            texturePseudoColorStepPositions[textureIndex].RemoveAt(activeGradientStop);
+            GradientStopMarker marker = gradientStopMarkers[activeGradientStop];
+            gradientStopMarkers.RemoveAt(activeGradientStop);
+            Destroy(marker.gameObject);
+            activeGradientStop = (int)Mathf.Max(0f,activeGradientStop-1);
+            SelectGradientStop(activeGradientStop);
+            numberOfGradientStops--;
+            if (numberOfGradientStops < 2)
+            {
+                deleteStopButton.interactable = false;
+            }
+            for (int i = 0; i < gradientStopMarkers.Count; i++)
+                gradientStopMarkers[i].SetStopIndex(i);
+
+            SelectGradientStop(activeGradientStop);
+            RefreshPseudocolorPreview();
+            owner.textureInfoChanged = true;
         }
 
         private void SelectGradientStop(int stopIndex)
