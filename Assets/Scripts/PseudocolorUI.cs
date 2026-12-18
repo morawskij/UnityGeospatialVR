@@ -25,6 +25,8 @@ namespace ProceduralMeshes {
         List<List<float>> texturePseudoColorStepPositions;
         List<bool> texturePseudocolorContinuous;
         public List<string> pseudocolorNames;
+        public List<List<Color>> availablePseudocolorSteps;
+        public List<List<float>> availablePseudoColorStepPositions;
         private RectTransform panelRect;
         private RectTransform colorSetterRect; 
         public Color panelColour = new Color(0.75f, 0.75f, 0.75f, 1f);
@@ -45,9 +47,10 @@ namespace ProceduralMeshes {
         private Button deleteStopButton;
         private GameObject pseudocolorVisualizePanel;
         private Text pseudocolorNameLabel;
+        LayerConfigurerUI layerConfigurer;
         LayerControllerUI owner;
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
@@ -58,6 +61,9 @@ namespace ProceduralMeshes {
             UpTriangle = GetUpTriangleSprite();
             this.texturePseudocolorIndex = texturePseudocolorIndex;
             this.pseudocolorNames = pseudocolorNames;
+            this.availablePseudocolorSteps = availablePseudocolorSteps;
+            this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+            this.layerConfigurer = layerConfigurer;
             this.owner = owner;
             GenerateUI();
         }
@@ -855,6 +861,8 @@ namespace ProceduralMeshes {
         {
             texturePseudocolorSteps[textureIndex].RemoveAt(activeGradientStop);
             texturePseudoColorStepPositions[textureIndex].RemoveAt(activeGradientStop);
+            availablePseudocolorSteps[texturePseudocolorIndex].RemoveAt(activeGradientStop);
+            availablePseudoColorStepPositions[texturePseudocolorIndex].RemoveAt(activeGradientStop);
             GradientStopMarker marker = gradientStopMarkers[activeGradientStop];
             gradientStopMarkers.RemoveAt(activeGradientStop);
             Destroy(marker.gameObject);
@@ -883,6 +891,8 @@ namespace ProceduralMeshes {
             Color color = Color.Lerp(lowerColor,upperColor,t);
             texturePseudocolorSteps[textureIndex].Insert(Index,color);
             texturePseudoColorStepPositions[textureIndex].Insert(Index,position);
+            availablePseudocolorSteps[texturePseudocolorIndex].Insert(Index,color);
+            availablePseudoColorStepPositions[texturePseudocolorIndex].Insert(Index,position);
             CreateGradientStopMarker(pseudocolorVisualizePanel.GetComponent<RectTransform>(),Index);
             activeGradientStop = Index;
             SelectGradientStop(activeGradientStop);
@@ -996,6 +1006,7 @@ namespace ProceduralMeshes {
             {
                 gradientStopMarkers[i].SetStopIndex(i);
                 gradientStopMarkers[i].SetFraction(positions[i]);   
+                availablePseudoColorStepPositions[texturePseudocolorIndex][i] = positions[i];
                 gradientStopMarkers[i].SetSelected(i == activeGradientStop);
             }
             RefreshPseudocolorPreview();
@@ -1504,6 +1515,7 @@ namespace ProceduralMeshes {
         private void ApplyStopColor(Color color)
         {
             texturePseudocolorSteps[textureIndex][activeGradientStop] = color;
+            availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop] = color;
 
             RefreshPseudocolorPreview();
             SetSlidersFromColor();

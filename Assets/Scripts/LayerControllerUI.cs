@@ -76,6 +76,18 @@ public class LayerControllerUI : MonoBehaviour
     public GameObject configurerCanvas;
     private LayerConfigurerUI layerConfigurer;
 
+    public List<string> availablePseudocolorNames = new List<string> {"Greyscale", "Viridis", "Plasma", "Inferno", "Blue-White-Red"};
+    public List<List<Color>> availablePseudocolorSteps =  new List<List<Color>>  {
+            new List<Color> { new Color(0f,0f,0f,1f), new Color(1f,1f,1f,1f)},
+            new List<Color> { new Color(0.266667f,0.003922f,0.329412f,1f), new Color(0.231373f,0.321569f,0.545098f,1f), new Color(0.129412f,0.568627f,0.549020f,1f), new Color(0.368627f,0.788235f,0.384314f,1f), new Color(0.992157f,0.905882f,0.145098f,1f) },
+            new List<Color> { new Color(0.050980f,0.031373f,0.529412f,1f), new Color(0.494118f,0.011765f,0.658824f,1f), new Color(0.800000f,0.278431f,0.470588f,1f), new Color(0.972549f,0.584314f,0.250980f,1f), new Color(0.941176f,0.976471f,0.129412f,1f) },
+            new List<Color> { new Color(0.000000f,0.000000f,0.015686f,1f), new Color(0.341176f,0.062745f,0.431373f,1f), new Color(0.737255f,0.215686f,0.329412f,1f), new Color(0.976471f,0.556863f,0.035294f,1f), new Color(0.988235f,1.000000f,0.643137f,1f) },
+            new List<Color> { new Color(0.172549f,0.482353f,0.713725f,1f), new Color(0.670588f,0.850980f,0.913725f,1f), new Color(1.000000f,1.000000f,0.749020f,1f), new Color(0.992157f,0.682353f,0.380392f,1f), new Color(0.843137f,0.098039f,0.109804f,1f) }
+        };
+
+    List<List<float>> availablePseudoColorStepPositions = new List<List<float>> { new List<float> {0f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}};
+
+
     public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues,     List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes)
     {
         this.projectName = projectName;
@@ -1619,6 +1631,9 @@ public class LayerControllerUI : MonoBehaviour
                 texturePseudoColorStepPositions,
                 texturePseudocolorContinuous,
                 texturePseudocolorIndexes,
+                availablePseudocolorNames,
+                availablePseudocolorSteps,
+                availablePseudoColorStepPositions,
                 this
 			);
 

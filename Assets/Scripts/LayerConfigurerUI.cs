@@ -29,7 +29,9 @@ namespace ProceduralMeshes {
         List<List<float>> texturePseudoColorStepPositions;
         List<bool> texturePseudocolorContinuous;
         public List<int> texturePseudocolorIndexes;
-        public List<string> availablePseudocolorNames = new List<string> {"Greyscale", "Viridis", "Plasma", "Inferno", "Blue-White-Red"};
+        public List<string> availablePseudocolorNames;
+        public List<List<Color>> availablePseudocolorSteps;
+        public List<List<float>> availablePseudoColorStepPositions;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -62,7 +64,7 @@ namespace ProceduralMeshes {
         private readonly List<Texture2D> colorRampPreviewTexturesNonContinuous = new List<Texture2D>();        
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -77,6 +79,9 @@ namespace ProceduralMeshes {
             this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
             this.texturePseudocolorContinuous = texturePseudocolorContinuous;
             this.texturePseudocolorIndexes = texturePseudocolorIndexes;
+            this.availablePseudocolorNames = availablePseudocolorNames;
+            this.availablePseudocolorSteps = availablePseudocolorSteps;
+            this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
             GenerateUI();
         }
         public void GenerateUI()
@@ -763,7 +768,7 @@ namespace ProceduralMeshes {
             modifyButton = CreateIconButton(pseudocolorManager.transform, "Modify"); 
 
             modifyButton.gameObject.AddComponent<PseudocolorHandler>()
-            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, layerController);
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, this, layerController);
                         
         }
 
@@ -838,33 +843,10 @@ namespace ProceduralMeshes {
 
         private TMP_Dropdown ColorRampDropdown(Transform parent)
         {
-            string[] rampNames =
-            {
-                "Greyscale",
-                "Viridis",
-                "Plasma",
-                "Inferno",
-                "Blue-White-Red"
-            };
 
-            string[][] rampStops =
-            {
-                new[] {"#000000", "#FFFFFF"},
-                new[] { "#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725" },
-                new[] { "#0D0887", "#7E03A8", "#CC4778", "#F89540", "#F0F921" },
-                new[] { "#000004", "#57106E", "#BC3754", "#F98E09", "#FCFFA4" },
-                new[] { "#2C7BB6", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D7191C" }
-            };
-
-            float[][] rampStopPositions =
-            {
-                new[] {0f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}, new[] {0f,0.25f,0.5f,0.75f, 1f}
-            };
-
-            var ramps = new List<Gradient>();
             var dropdown = CreateDropdown(
                 parent,
-                new List<string>(rampNames),
+                new List<string>(availablePseudocolorNames),
                 48f,
                 texturePseudocolorIndexes[textureIndex],
                 useImages: true
@@ -872,103 +854,150 @@ namespace ProceduralMeshes {
 
             dropdown.ClearOptions();
 
-            for (int i = 0; i < rampNames.Length; i++)
+            for (int i = 0; i < availablePseudocolorNames.Count; i++)
             {
-                Gradient ramp = CreateGradient(rampStops[i], rampStopPositions[i]);
-                ramps.Add(ramp);
+                List<Gradient> ramp = CreateGradient(availablePseudocolorSteps[i]);
 
-                Sprite preview = CreateRampPreview(ramp);
+                Sprite preview = CreateRampPreview(ramp, availablePseudoColorStepPositions[i], texturePseudocolorContinuous[textureIndex]);
                 dropdown.options.Add(
-                    new TMP_Dropdown.OptionData(rampNames[i], preview, Color.white)
+                    new TMP_Dropdown.OptionData(availablePseudocolorNames[i], preview, Color.white)
                 );
             }
 
             dropdown.SetValueWithoutNotify(texturePseudocolorIndexes[textureIndex]);
             dropdown.RefreshShownValue();
 
-            ApplyColorRamp(dropdown.value, ramps);
+            ApplyColorRamp(dropdown.value);
 
             dropdown.onValueChanged.AddListener(selectedIndex =>
             {
-                ApplyColorRamp(selectedIndex, ramps);
+                ApplyColorRamp(selectedIndex);
             });
 
             return dropdown;
         }
 
-        private Gradient CreateGradient(string[] hexStops, float[] hexStopPositions)
+        private List<Gradient> CreateGradient(List<Color> colorStops)
         {
-            var colorKeys = new GradientColorKey[hexStops.Length];
-
-            for (int i = 0; i < hexStops.Length; i++)
-            {
-                ColorUtility.TryParseHtmlString(hexStops[i], out Color color);
-                colorKeys[i] = new GradientColorKey(
-                    color,
-                    hexStopPositions[i]
-                );
-            }
 
             var gradient = new Gradient();
-            gradient.SetKeys(
-                colorKeys,
-                new[]
+
+            if (colorStops.Count == 1)
+            {
+                var colorKeys = new GradientColorKey[1];
+                var alphaKeys = new GradientAlphaKey[1];
+
+                colorKeys[0] = new GradientColorKey(colorStops[0], 0f); 
+                alphaKeys[0] = new GradientAlphaKey(colorStops[0].a, 0f); 
+
+                gradient.SetKeys(
+                    colorKeys,
+                    alphaKeys
+                );
+                return new List<Gradient> {gradient};
+            }
+            else
+            {
+
+                var colorKeys = new GradientColorKey[2];
+                var alphaKeys = new GradientAlphaKey[2];
+                List<Gradient> toReturn = new List<Gradient>();
+
+                for (int i = 1; i < colorStops.Count; i++)
                 {
-                    new GradientAlphaKey(1f, 0f),
-                    new GradientAlphaKey(1f, 1f)
+                    colorKeys[0] = new GradientColorKey(colorStops[i-1], 0f); 
+                    alphaKeys[0] = new GradientAlphaKey(colorStops[i-1].a, 0f); 
+                    colorKeys[1] = new GradientColorKey(colorStops[i], 1f); 
+                    alphaKeys[1] = new GradientAlphaKey(colorStops[i].a, 1f); 
+
+                    gradient = new Gradient();
+                    gradient.SetKeys(
+                        colorKeys,
+                        alphaKeys
+                    );
+                    toReturn.Add(gradient);
+                    
                 }
-            );
 
-            return gradient;
-        }        
+                return toReturn;
 
-        private Sprite CreateRampPreview(Gradient ramp)
+            }
+
+        }      
+
+        private Color[] CreateRampPreviewAsPixels(List<Gradient> ramp, List<float> positions, bool isContinuous, int width, int height)
         {
-            const int width = 128;
-            const int height = 16;
             Color color = default;
+            var pixels = new Color[width * height];     
 
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            var pixels = new Color[width * height];
-            var textureNonContinuous = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            var pixelsNonContinuous = new Color[width * height];
-
-            for (int x = 0; x < width; x++)
+            if (positions.Count == 1)
             {
-                color = ramp.Evaluate(x / (float)(width - 1));
+                Array.Fill(pixels,ramp[0].Evaluate(0f));
+            }
 
-                for (int y = 0; y < height; y++)
-                    pixels[y * width + x] = color;
-            }  
-            GradientColorKey[] colorKeys = ramp.colorKeys;
-            int x2 = 0;
-            for (int i = 1; i < colorKeys.Length; i++)
+            else if (isContinuous)
             {
-                color = ramp.Evaluate(colorKeys[i-1].time);
-                while(x2 / (float)(width - 1) < colorKeys[i].time)
+
+                int x = 0;
+
+                for (int i = 0; i < ramp.Count; i++)
+                {
+                    while((float) x / (float)(width - 1) <= positions[i + 1])
+                        {
+                            color = ramp[i].Evaluate(Mathf.Max(0f,x / (float)(width - 1) - positions[i])/(positions[i+1]-positions[i]));
+                            for (int y = 0; y < height; y++)
+                                pixels[y * width + x] = color;  
+                            x++;                      
+                        }   
+                }                       
+                color = ramp[ramp.Count-1].Evaluate(1f);
+                while (x < width)
                 {
                     for (int y = 0; y < height; y++)
-                        pixelsNonContinuous[y * width + x2] = color;                            
-                    x2++;
+                        pixels[y * width + x] = color;  
+                    x++;                                      
                 }
             }
-            color = ramp.Evaluate(colorKeys[colorKeys.Length-1].time);
-            while(x2 / (float)(width - 1) < 1f)
+
+            else
             {
-                for (int y = 0; y < height; y++)
-                    pixelsNonContinuous[y * width + x2] = color;                            
-                x2++;
+                int x2 = 0;
+
+                for (int i = 0; i < ramp.Count; i++)
+                {
+                    color = ramp[i].Evaluate(0f);
+                    while((float) x2 / (float)(width - 1) <= positions[i + 1])
+                        {
+                            for (int y = 0; y < height; y++)
+                                pixels[y * width + x2] = color;  
+                            x2++;                      
+                        }   
+                }    
+                color = ramp[ramp.Count-1].Evaluate(1f);
+                while (x2< width)
+                {
+                    for (int y = 0; y < height; y++)
+                        pixels[y * width + x2] = color;  
+                    x2++;                                      
+                }
+                
             }
+            return pixels;
+        }
+
+        private Sprite CreateRampPreview(List<Gradient> ramp, List<float> positions, bool isContinuous)
+        {
+
+            const int width = 128;
+            const int height = 16;
+
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            Color[] pixels = CreateRampPreviewAsPixels(ramp,positions,isContinuous, width, height);
 
             texture.SetPixels(pixels);
             texture.Apply();
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
-
-            textureNonContinuous.SetPixels(pixelsNonContinuous);
-            textureNonContinuous.Apply();
-            textureNonContinuous.wrapMode = TextureWrapMode.Clamp;
-            textureNonContinuous.filterMode = FilterMode.Bilinear;
 
             Sprite sprite = Sprite.Create(
                 texture,
@@ -976,25 +1005,12 @@ namespace ProceduralMeshes {
                 new Vector2(0.5f, 0.5f)
             );
 
-            Sprite spriteNonContinuous = Sprite.Create(
-                textureNonContinuous,
-                new Rect(0, 0, width, height),
-                new Vector2(0.5f, 0.5f)
-            );
+            return sprite;
+        }        
 
-            colorRampPreviewTextures.Add(texture);
-            colorRampPreviewSprites.Add(sprite);
-
-            colorRampPreviewTexturesNonContinuous.Add(textureNonContinuous);
-            colorRampPreviewSpritesNonContinuous.Add(spriteNonContinuous);
-
-
-            return texturePseudocolorContinuous[textureIndex] ? sprite : spriteNonContinuous;
-        }
-
-        private void ApplyColorRamp(int selectedIndex, List<Gradient> ramps)
+        private void ApplyColorRamp(int selectedIndex)
         {
-            Gradient ramp = ramps[selectedIndex];
+            /*Gradient ramp = ramps[selectedIndex];
             GradientColorKey[] colorKeys = ramp.colorKeys;
 
             var steps = new List<Color>();
@@ -1004,11 +1020,12 @@ namespace ProceduralMeshes {
             {
                 positions.Add(colorKeys[i].time);
                 steps.Add(ramp.Evaluate(colorKeys[i].time));
-            }
+            }*/
 
-            texturePseudocolorSteps[textureIndex] = steps;
-            texturePseudoColorStepPositions[textureIndex] = positions;
             texturePseudocolorIndexes[textureIndex] = selectedIndex;
+            texturePseudocolorSteps[textureIndex] = availablePseudocolorSteps[texturePseudocolorIndexes[textureIndex]];
+            texturePseudoColorStepPositions[textureIndex] = availablePseudoColorStepPositions[texturePseudocolorIndexes[textureIndex]];
+
             if (modifyButton!=null)
                 modifyButton.GetComponent<PseudocolorHandler>().texturePseudocolorIndex = selectedIndex;
             layerController.textureInfoChanged = true;
@@ -1563,6 +1580,9 @@ namespace ProceduralMeshes {
             List<List<float>> texturePseudoColorStepPositions;
             List<bool> texturePseudocolorContinuous;
             List<string> pseudocolorNames;
+            List<List<Color>> availablePseudocolorSteps;
+            List<List<float>> availablePseudoColorStepPositions;
+            LayerConfigurerUI layerConfigurer;
             LayerControllerUI layerController;
 
             public void Initialize(
@@ -1573,6 +1593,9 @@ namespace ProceduralMeshes {
                 List<bool> texturePseudocolorContinuous,
                 int texturePseudocolorIndex,
                 List<string> pseudocolorNames,
+                List<List<Color>> availablePseudocolorSteps,
+                List<List<float>> availablePseudoColorStepPositions,
+                LayerConfigurerUI layerConfigurer,
                 LayerControllerUI layerController)
             {
                 this.textureIndex = textureIndex;
@@ -1582,6 +1605,9 @@ namespace ProceduralMeshes {
                 this.texturePseudocolorContinuous = texturePseudocolorContinuous;
                 this.texturePseudocolorIndex = texturePseudocolorIndex;
                 this.pseudocolorNames = pseudocolorNames;
+                this.availablePseudocolorSteps = availablePseudocolorSteps;
+                this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+                this.layerConfigurer = layerConfigurer;
                 this.layerController = layerController;
             }
 
@@ -1611,7 +1637,7 @@ namespace ProceduralMeshes {
                 PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, layerConfigurer, layerController);                
             }
         }
 
