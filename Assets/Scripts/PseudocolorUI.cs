@@ -11,6 +11,9 @@ using System.Globalization;
 
 using TMPro;
 
+using SFB;
+using Newtonsoft.Json.Linq;
+
 namespace ProceduralMeshes {
 
     public class PseudocolorUI : MonoBehaviour
@@ -20,6 +23,7 @@ namespace ProceduralMeshes {
         public List<List<int2>> textureBandRangeValues;
         List<List<Color>> texturePseudocolorSteps;
         List<List<float>> texturePseudoColorStepPositions;
+        List<bool> texturePseudocolorContinuous;
         public List<string> pseudocolorNames;
         private RectTransform panelRect;
         private RectTransform colorSetterRect; 
@@ -40,14 +44,16 @@ namespace ProceduralMeshes {
         private Sprite UpTriangle;
         private Button deleteStopButton;
         private GameObject pseudocolorVisualizePanel;
+        private Text pseudocolorNameLabel;
         LayerControllerUI owner;
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, int texturePseudocolorIndex, List<string> pseudocolorNames, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
             this.texturePseudocolorSteps = texturePseudocolorSteps;
             this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+            this.texturePseudocolorContinuous = texturePseudocolorContinuous;
             numberOfGradientStops = texturePseudocolorSteps[textureIndex].Count;
             UpTriangle = GetUpTriangleSprite();
             this.texturePseudocolorIndex = texturePseudocolorIndex;
@@ -301,6 +307,8 @@ namespace ProceduralMeshes {
             textLayout.preferredWidth = text.preferredWidth;
             textLayout.flexibleWidth = 1f;             
 
+            pseudocolorNameLabel = text;
+
             CreatePseudocolorNameEditor(text);
 
             Button loadFromFileButton = CreateIconButton(
@@ -308,22 +316,233 @@ namespace ProceduralMeshes {
                 "Load from file"
             );
 
-            loadFromFileButton.onClick.AddListener(() =>
-            {
-                return;
-            });
-
             Button saveToFileButton = CreateIconButton(
                 row.transform,
                 "Save to file"
             );
 
-            saveToFileButton.onClick.AddListener(() =>
-            {
-                return;
-            });
+            loadFromFileButton.onClick.AddListener(LoadPseudocolorFromFile);
+            saveToFileButton.onClick.AddListener(SavePseudocolorToFile);
 
             }
+
+            private string GetPseudocolorFolder()
+            {
+                string folder = "SavedPseudocolors";
+                return folder;
+            }
+
+            private void SavePseudocolorToFile()
+            {
+                string defaultName = pseudocolorNames[texturePseudocolorIndex]
+                    .Replace(' ', '_');
+
+                if (string.IsNullOrWhiteSpace(defaultName))
+                    defaultName = "Pseudocolor";
+
+                string path = StandaloneFileBrowser.SaveFilePanel(
+                    "Save pseudocolor",
+                    GetPseudocolorFolder(),
+                    defaultName,
+                    "json"
+                );
+
+                if (string.IsNullOrEmpty(path))
+                    return;
+
+                // Enforce .json even if the user enters another extension.
+                path = Path.ChangeExtension(path, ".json");
+
+                List<Color> colors = texturePseudocolorSteps[textureIndex];
+                List<float> positions = texturePseudoColorStepPositions[textureIndex];
+
+                var colorsJson = new JArray();
+                foreach (Color color in colors)
+                {
+                    colorsJson.Add(new JObject
+                    {
+                        ["r"] = color.r,
+                        ["g"] = color.g,
+                        ["b"] = color.b,
+                        ["a"] = color.a
+                    });
+                }
+
+                var positionsJson = new JArray();
+                foreach (float position in positions)
+                    positionsJson.Add(position);
+
+                var fileJson = new JObject
+                {
+                    //["version"] = 1,
+                    ["colors"] = colorsJson,
+                    ["positions"] = positionsJson,
+                    ["continuous"] = texturePseudocolorContinuous[textureIndex],
+                    ["name"] = pseudocolorNames[texturePseudocolorIndex]
+                };
+
+                try
+                {
+                    File.WriteAllText(path, fileJson.ToString());
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"Could not save pseudocolor to '{path}': {exception}");
+                }
+            }
+
+            private void LoadPseudocolorFromFile()
+            {
+                string[] paths = StandaloneFileBrowser.OpenFilePanel(
+                    "Load pseudocolor",
+                    GetPseudocolorFolder(),
+                    "json",
+                    false
+                );
+
+                if (paths == null || paths.Length == 0 || string.IsNullOrEmpty(paths[0]))
+                    return;
+
+                string path = paths[0];
+
+                if (!string.Equals(
+                        Path.GetExtension(path),
+                        ".json",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    Debug.LogWarning("Pseudocolor files must have a .json extension.");
+                    return;
+                }
+
+                try
+                {
+                    JObject fileJson = JObject.Parse(File.ReadAllText(path));
+
+                    if (!TryReadPseudocolorFile(
+                            fileJson,
+                            out List<Color> loadedColors,
+                            out List<float> loadedPositions,
+                            out bool loadedContinuous,
+                            out string loadedName))
+                    {
+                        Debug.LogWarning(
+                            $"'{path}' is not a valid pseudocolor file."
+                        );
+                        return;
+                    }
+
+                    // Validate the entire file before changing the current ramp.
+                    texturePseudocolorSteps[textureIndex].Clear();
+                    texturePseudocolorSteps[textureIndex].AddRange(loadedColors);
+
+                    texturePseudoColorStepPositions[textureIndex].Clear();
+                    texturePseudoColorStepPositions[textureIndex].AddRange(loadedPositions);
+
+                    texturePseudocolorContinuous[textureIndex] = loadedContinuous;
+                    pseudocolorNames[texturePseudocolorIndex] = loadedName;
+                    numberOfGradientStops = loadedColors.Count;
+                    activeGradientStop = 0;
+
+                    foreach (GradientStopMarker marker in gradientStopMarkers)
+                        Destroy(marker.gameObject);
+
+                    gradientStopMarkers.Clear();
+
+                    RectTransform previewRect =
+                        pseudocolorVisualizePanel.GetComponent<RectTransform>();
+
+                    for (int i = 0; i < numberOfGradientStops; i++)
+                        CreateGradientStopMarker(previewRect, i);
+
+                    deleteStopButton.interactable = numberOfGradientStops > 1;
+                    pseudocolorNameLabel.text = loadedName;
+
+                    RefreshPseudocolorPreview();
+                    SelectGradientStop(0);
+                    owner.textureInfoChanged = true;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"Could not load pseudocolor from '{path}': {exception}");
+                }
+            }
+
+            private bool TryReadPseudocolorFile(
+                JObject fileJson,
+                out List<Color> colors,
+                out List<float> positions,
+                out bool continuous,
+                out string name)
+            {
+                colors = null;
+                positions = null;
+                continuous = false;
+                name = null;
+
+                if (
+                    fileJson["colors"] is not JArray colorArray ||
+                    fileJson["positions"] is not JArray positionArray ||
+                    fileJson["continuous"]?.Type != JTokenType.Boolean ||
+                    fileJson["name"]?.Type != JTokenType.String ||
+                    colorArray.Count == 0 ||
+                    colorArray.Count != positionArray.Count)
+                {
+                    Debug.Log("Problematic situation 1");
+                    return false;
+                }
+
+                var loadedColors = new List<Color>(colorArray.Count);
+                var loadedPositions = new List<float>(positionArray.Count);
+
+                for (int i = 0; i < colorArray.Count; i++)
+                {
+                    if (colorArray[i] is not JObject colorJson ||
+                        !TryReadFiniteFloat(colorJson["r"], out float r) ||
+                        !TryReadFiniteFloat(colorJson["g"], out float g) ||
+                        !TryReadFiniteFloat(colorJson["b"], out float b) ||
+                        !TryReadFiniteFloat(colorJson["a"], out float a) ||
+                        !TryReadFiniteFloat(positionArray[i], out float position))
+                    {
+                        Debug.Log("Problematic situation 2");
+                        return false;
+                    }
+
+                    if (r < 0f || r > 1f ||
+                        g < 0f || g > 1f ||
+                        b < 0f || b > 1f ||
+                        a < 0f || a > 1f ||
+                        position < 0f || position > 1f ||
+                        (i > 0 && position <= loadedPositions[i - 1]))
+                    {
+                        Debug.Log("Problematic situation 3");
+                        return false;
+                    }
+
+                    loadedColors.Add(new Color(r, g, b, a));
+                    loadedPositions.Add(position);
+                }
+
+                colors = loadedColors;
+                positions = loadedPositions;
+                continuous = fileJson["continuous"].Value<bool>();
+                name = fileJson["name"].Value<string>();
+                return true;
+            }
+
+        private static bool TryReadFiniteFloat(JToken token, out float value)
+        {
+            value = 0f;
+
+            if (token == null ||
+                (token.Type != JTokenType.Float &&
+                token.Type != JTokenType.Integer))
+            {
+                return false;
+            }
+
+            value = token.Value<float>();
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
 
             private void CreatePseudocolorNameEditor(Text label)
             {
@@ -397,7 +616,7 @@ namespace ProceduralMeshes {
             );
 
             List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
-            Sprite sprite = CreateRampPreview(gradient, texturePseudoColorStepPositions[textureIndex], true);
+            Sprite sprite = CreateRampPreview(gradient, texturePseudoColorStepPositions[textureIndex], texturePseudocolorContinuous[textureIndex]);
 
             Image panelImage = panel.AddComponent<Image>();
             panelImage.sprite = sprite;
@@ -805,7 +1024,7 @@ namespace ProceduralMeshes {
             int height = 16;
             int width = pseudocolorPreviewTexture.width;
             List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
-            Color[] newPixels = CreateRampPreviewAsPixels(gradient, texturePseudoColorStepPositions[textureIndex], true, width, height);
+            Color[] newPixels = CreateRampPreviewAsPixels(gradient, texturePseudoColorStepPositions[textureIndex], texturePseudocolorContinuous[textureIndex], width, height);
 
 
             pseudocolorPreviewTexture.SetPixels(newPixels);

@@ -763,7 +763,7 @@ namespace ProceduralMeshes {
             modifyButton = CreateIconButton(pseudocolorManager.transform, "Modify"); 
 
             modifyButton.gameObject.AddComponent<PseudocolorHandler>()
-            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, layerController);
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, layerController);
                         
         }
 
@@ -1561,6 +1561,7 @@ namespace ProceduralMeshes {
             public List<List<int2>> textureBandRangeValues;
             List<List<Color>> texturePseudocolorSteps;
             List<List<float>> texturePseudoColorStepPositions;
+            List<bool> texturePseudocolorContinuous;
             List<string> pseudocolorNames;
             LayerControllerUI layerController;
 
@@ -1569,6 +1570,7 @@ namespace ProceduralMeshes {
                 List<List<int2>> textureBandRangeValues,
                 List<List<Color>> texturePseudocolorSteps,
                 List<List<float>> texturePseudoColorStepPositions,
+                List<bool> texturePseudocolorContinuous,
                 int texturePseudocolorIndex,
                 List<string> pseudocolorNames,
                 LayerControllerUI layerController)
@@ -1577,6 +1579,7 @@ namespace ProceduralMeshes {
                 this.textureBandRangeValues = textureBandRangeValues;
                 this.texturePseudocolorSteps = texturePseudocolorSteps;
                 this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+                this.texturePseudocolorContinuous = texturePseudocolorContinuous;
                 this.texturePseudocolorIndex = texturePseudocolorIndex;
                 this.pseudocolorNames = pseudocolorNames;
                 this.layerController = layerController;
@@ -1608,7 +1611,7 @@ namespace ProceduralMeshes {
                 PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorIndex, pseudocolorNames, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, layerController);                
             }
         }
 
