@@ -37,6 +37,7 @@ namespace ProceduralMeshes {
         private InputField htmlColorInput;
         private Sprite UpTriangle;
         private Button deleteStopButton;
+        private GameObject pseudocolorVisualizePanel;
         LayerControllerUI owner;
 
         public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, LayerControllerUI owner)
@@ -270,6 +271,8 @@ namespace ProceduralMeshes {
             for (int i = 0; i < texturePseudoColorStepPositions[textureIndex].Count; i++)
                 CreateGradientStopMarker(panel.GetComponent<RectTransform>(), i);
 
+            pseudocolorVisualizePanel = panel;
+
             LayoutElement layout = panel.AddComponent<LayoutElement>();
 
             layout.minHeight = 50f;
@@ -331,7 +334,7 @@ namespace ProceduralMeshes {
             marker.Initialize(this, previewRect, stopIndex, line, square, triangle);
             marker.SetFraction(texturePseudoColorStepPositions[textureIndex][stopIndex]);
             marker.SetSelected(stopIndex == activeGradientStop);
-            gradientStopMarkers.Add(marker);
+            gradientStopMarkers.Insert(stopIndex,marker);
         }        
 
         private void SetMarkerFraction(RectTransform markerRect, float fraction)
@@ -454,7 +457,28 @@ namespace ProceduralMeshes {
 
             addStopButton.onClick.AddListener(() =>
             {
-                return;
+                if (activeGradientStop == numberOfGradientStops-1)
+                {
+                    if (numberOfGradientStops == 1)
+                    {
+                        if (texturePseudoColorStepPositions[textureIndex][0] == 0f)
+                        {
+                            AddStop(1,0.5f);
+                        }
+                        else
+                        {
+                            AddStop(0,0.5f*texturePseudoColorStepPositions[textureIndex][0]);
+                        }
+                    }
+                    else
+                    {
+                        AddStop(activeGradientStop,0.5f*(texturePseudoColorStepPositions[textureIndex][numberOfGradientStops-2]+texturePseudoColorStepPositions[textureIndex][numberOfGradientStops-1]));
+                    }
+                }
+                else
+                {
+                        AddStop(activeGradientStop+1,0.5f*(texturePseudoColorStepPositions[textureIndex][activeGradientStop]+texturePseudoColorStepPositions[textureIndex][activeGradientStop+1]));                    
+                }
             });        
 
             deleteStopButton = CreateIconButton(
@@ -481,6 +505,32 @@ namespace ProceduralMeshes {
             if (numberOfGradientStops < 2)
             {
                 deleteStopButton.interactable = false;
+            }
+            for (int i = 0; i < gradientStopMarkers.Count; i++)
+                gradientStopMarkers[i].SetStopIndex(i);
+
+            SelectGradientStop(activeGradientStop);
+            RefreshPseudocolorPreview();
+            owner.textureInfoChanged = true;
+        }
+
+        private void AddStop(int Index, float position)
+        {
+            float lowerPosition = Index > 0 ? texturePseudoColorStepPositions[textureIndex][Index-1] : texturePseudoColorStepPositions[textureIndex][Index];
+            float upperPosition = Index < numberOfGradientStops ? texturePseudoColorStepPositions[textureIndex][Index] : texturePseudoColorStepPositions[textureIndex][Index-1];
+            Color lowerColor = Index > 0 ? texturePseudocolorSteps[textureIndex][Index-1] : texturePseudocolorSteps[textureIndex][Index];
+            Color upperColor = Index < numberOfGradientStops ? texturePseudocolorSteps[textureIndex][Index] : texturePseudocolorSteps[textureIndex][Index-1];
+            float t = (position - lowerPosition) / (upperPosition - lowerPosition);
+            Color color = Color.Lerp(lowerColor,upperColor,t);
+            texturePseudocolorSteps[textureIndex].Insert(Index,color);
+            texturePseudoColorStepPositions[textureIndex].Insert(Index,position);
+            CreateGradientStopMarker(pseudocolorVisualizePanel.GetComponent<RectTransform>(),Index);
+            activeGradientStop = Index;
+            SelectGradientStop(activeGradientStop);
+            numberOfGradientStops++;
+            if (numberOfGradientStops >= 2)
+            {
+                deleteStopButton.interactable = true;
             }
             for (int i = 0; i < gradientStopMarkers.Count; i++)
                 gradientStopMarkers[i].SetStopIndex(i);
