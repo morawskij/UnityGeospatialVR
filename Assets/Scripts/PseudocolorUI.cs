@@ -1,0 +1,1516 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+
+using Unity.Mathematics;
+
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Globalization;
+
+using TMPro;
+
+namespace ProceduralMeshes {
+
+    public class PseudocolorUI : MonoBehaviour
+    {
+        public int textureIndex;
+        public List<List<int2>> textureBandRangeValues;
+        List<List<Color>> texturePseudocolorSteps;
+        List<List<float>> texturePseudoColorStepPositions;
+        private RectTransform panelRect;
+        private RectTransform colorSetterRect; 
+        public Color panelColour = new Color(0.75f, 0.75f, 0.75f, 1f);
+        public Color headerColour = new Color(0.65f, 0.65f, 0.65f, 1f);
+        public Color textColour = Color.black;
+        public int titleHeight = 60;
+        int activeGradientStop = 0;
+        int numberOfGradientStops;
+        private Image pseudocolorPreviewImage;
+        private Texture2D pseudocolorPreviewTexture;
+        private Image[] colorSliderImages = new Image[7];
+        private Slider[] colorSliders = new Slider[7];
+        private InputField[] colorInputs = new InputField[7];
+        private readonly List<GradientStopMarker> gradientStopMarkers =
+            new List<GradientStopMarker>();
+        private InputField htmlColorInput;
+        private Sprite UpTriangle;
+
+        LayerControllerUI owner;
+
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, LayerControllerUI owner)
+        {
+            this.textureIndex = textureIndex;
+            this.textureBandRangeValues = textureBandRangeValues;
+            this.texturePseudocolorSteps = texturePseudocolorSteps;
+            this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+            numberOfGradientStops = texturePseudocolorSteps[textureIndex].Count;
+            UpTriangle = GetUpTriangleSprite();
+            this.owner = owner;
+            GenerateUI();
+        }
+
+        public void GenerateUI()
+        {
+
+            // Create the main panel.
+            GameObject panel = CreateUIObject(
+                "LayerConfigurePanel",
+                transform
+            );
+
+            panelRect = panel.GetComponent<RectTransform>();
+
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+
+            panelRect.anchorMin = new Vector2(0.15f, 0.5f);
+            panelRect.anchorMax = new Vector2(0.85f, 0.5f);
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+            panelRect.offsetMin = new Vector2(16f, 0f);
+            panelRect.offsetMax = new Vector2(-16f, 0f);
+
+            VerticalLayoutGroup externalLayout =
+                panel.AddComponent<VerticalLayoutGroup>();
+
+            externalLayout.childAlignment = TextAnchor.UpperLeft;
+            externalLayout.childControlWidth = true;
+            externalLayout.childForceExpandWidth = true;
+            externalLayout.childForceExpandHeight = false;
+
+            LayoutElement headerLayout = CreateHeader(panel.transform);
+
+            ContentSizeFitter panelSizeFitter =
+                panel.AddComponent<ContentSizeFitter>();
+
+            panelSizeFitter.horizontalFit =
+                ContentSizeFitter.FitMode.Unconstrained;
+            panelSizeFitter.verticalFit =
+                ContentSizeFitter.FitMode.PreferredSize;
+
+            GameObject mainPanel = CreatePanelWithoutHeader(panel.transform);
+
+            LayoutElement mainPanelLayout =
+                mainPanel.AddComponent<LayoutElement>();
+
+            mainPanelLayout.flexibleWidth = 1f;
+
+            VerticalLayoutGroup mainPanelGroup =
+                mainPanel.GetComponent<VerticalLayoutGroup>();
+
+
+            panelRect.sizeDelta = new Vector2(
+                mainPanelLayout.preferredWidth + externalLayout.padding.horizontal,
+                0f
+            );
+        }
+
+        private LayoutElement CreateHeader(Transform parent)
+        {
+            GameObject header = CreateUIObject(
+                "Header",
+                parent
+            );
+
+            header.AddComponent<PanelHeaderDragHandler>()
+                .Initialize(parent as RectTransform);            
+
+            Image headerImage = header.AddComponent<Image>();
+            headerImage.color = headerColour;
+
+            LayoutElement headerLayout =
+                header.AddComponent<LayoutElement>();
+
+            headerLayout.minHeight = titleHeight;
+            headerLayout.preferredHeight = titleHeight;
+            headerLayout.flexibleHeight = 0f;
+            headerLayout.flexibleWidth = 1f;
+
+            Text title = CreateText(
+                "Title",
+                header.transform,
+                "Create/modify pseudocolor ramp",
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleLeft
+            );
+
+            RectTransform titleRect = title.GetComponent<RectTransform>();
+
+            titleRect.anchorMin = new Vector2(0f, 0f);
+            titleRect.anchorMax = new Vector2(1f, 1f);
+            titleRect.offsetMin = new Vector2(12f, 0f);
+            titleRect.offsetMax = new Vector2(-52f, 0f);
+
+            headerLayout.preferredWidth = title.preferredWidth + 64f;
+
+            Button closeButton = CreateRoundedTextButton(
+                "ClosePanelButton",
+                header.transform,
+                "x"
+            );
+
+            RectTransform closeRect = closeButton.GetComponent<RectTransform>();
+            closeRect.anchorMin = new Vector2(1f, 0.5f);
+            closeRect.anchorMax = new Vector2(1f, 0.5f);
+            closeRect.pivot = new Vector2(1f, 0.5f);
+            closeRect.anchoredPosition = new Vector2(-12f, 0f);
+
+            closeButton.onClick.AddListener(() =>
+            {
+                Destroy(parent.parent.gameObject);
+            });
+
+            return headerLayout;
+        }
+
+
+        private Button CreateRoundedTextButton(
+            string objectName,
+            Transform parent,
+            string label)
+        {
+            GameObject buttonObject = CreateUIObject(objectName, parent);
+
+            Image background = buttonObject.AddComponent<Image>();
+            background.sprite =
+                Resources.Load<Sprite>("UI/RoundedButton");
+            background.type = Image.Type.Sliced;
+            background.color = new Color(0.6f, 0.6f, 0.6f, 1f);
+
+            Button button = buttonObject.AddComponent<Button>();
+            button.targetGraphic = background;
+
+            LayoutElement layout = buttonObject.AddComponent<LayoutElement>();
+
+            Text text = CreateText(
+                "Label",
+                buttonObject.transform,
+                label,
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            layout.minWidth = label.Length > 1 ? text.preferredWidth + 40f : text.preferredWidth + 24f;
+            layout.preferredWidth = layout.minWidth;
+            layout.minHeight = label.Length > 1 ? text.preferredHeight + 15f : text.preferredHeight + 2f;
+            layout.preferredHeight = layout.minHeight;
+
+            RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+            buttonRect.sizeDelta = new Vector2(
+                layout.preferredWidth,
+                layout.preferredHeight
+            );
+
+            RectTransform textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+
+            return button;
+        } 
+
+        public GameObject CreatePanelWithoutHeader(Transform parent)
+        {
+
+            // Create the main panel.
+            GameObject panel = CreateUIObject(
+                "PseudocolorConfigurePanel",
+                parent
+            );
+
+            Image panelImage = panel.AddComponent<Image>();
+            panelImage.color = panelColour;
+
+
+            panelRect = panel.GetComponent<RectTransform>();
+
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+
+            panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+            panelRect.anchoredPosition = Vector2.zero;
+
+            VerticalLayoutGroup externalLayout =
+                panel.AddComponent<VerticalLayoutGroup>();
+
+            externalLayout.spacing = 8f;
+            externalLayout.padding = new RectOffset(12, 12, 12, 12);
+            externalLayout.childControlWidth = true;
+            externalLayout.childForceExpandHeight = false;
+            externalLayout.childForceExpandWidth = true;
+
+            CreatePseudocolorPanel(panel.transform);
+            CreateHSVRGBA(panel.transform);
+            return panel;
+        }
+
+        private void CreatePseudocolorPanel(Transform parent)
+        {
+
+            GameObject panel = CreateUIObject(
+                "PseudocolorVisualizePanel",
+                parent
+            );
+
+            Gradient gradient = CreateGradient(texturePseudocolorSteps[textureIndex], texturePseudoColorStepPositions[textureIndex]); 
+            Sprite sprite = CreateRampPreview(gradient, true);
+
+            Image panelImage = panel.AddComponent<Image>();
+            panelImage.sprite = sprite;
+            panelImage.raycastTarget = false;
+            pseudocolorPreviewImage = panelImage;
+            pseudocolorPreviewTexture = sprite.texture;
+
+            for (int i = 0; i < texturePseudoColorStepPositions[textureIndex].Count; i++)
+                CreateGradientStopMarker(panel.GetComponent<RectTransform>(), i);
+
+            LayoutElement layout = panel.AddComponent<LayoutElement>();
+
+            layout.minHeight = 50f;
+            layout.preferredHeight = 50f;
+            layout.flexibleHeight = 0f;
+
+            return;
+        }
+
+        private void CreateGradientStopMarker(RectTransform previewRect, int stopIndex)
+        {
+            GameObject markerObject = CreateUIObject($"StopMarker_{stopIndex}", previewRect);
+
+            RectTransform markerRect = markerObject.GetComponent<RectTransform>();
+            markerRect.anchorMin = new Vector2(0f, 0f);
+            markerRect.anchorMax = new Vector2(0f, 1f);
+            markerRect.pivot = new Vector2(0.5f, 0f);
+            markerRect.sizeDelta = new Vector2(18f, 0f);
+
+            Image hitArea = markerObject.AddComponent<Image>();
+            hitArea.color = Color.clear;
+            hitArea.raycastTarget = true;
+
+            GameObject lineObject = CreateUIObject("Line", markerObject.transform);
+            RectTransform lineRect = lineObject.GetComponent<RectTransform>();
+            lineRect.anchorMin = new Vector2(0.5f, 0f);
+            lineRect.anchorMax = new Vector2(0.5f, 1f);
+            lineRect.offsetMin = new Vector2(-1f, 16f);
+            lineRect.offsetMax = Vector2.zero;
+
+            Image line = lineObject.AddComponent<Image>();
+            line.color = Color.black;
+            line.raycastTarget = false;
+
+            GameObject squareObject = CreateUIObject("Square", markerObject.transform);
+            RectTransform squareRect = squareObject.GetComponent<RectTransform>();
+            squareRect.anchorMin = new Vector2(0.5f, 0f);
+            squareRect.anchorMax = new Vector2(0.5f, 0f);
+            squareRect.pivot = new Vector2(0.5f, 0f);
+            squareRect.sizeDelta = new Vector2(12f, 8f);
+
+            Image square = squareObject.AddComponent<Image>();
+            square.color = Color.white;
+            square.raycastTarget = false;
+
+            GameObject triangleObject = CreateUIObject("Triangle", markerObject.transform);
+            RectTransform triangleRect = triangleObject.GetComponent<RectTransform>();
+            triangleRect.anchorMin = new Vector2(0.5f, 0f);
+            triangleRect.anchorMax = new Vector2(0.5f, 0f);
+            triangleRect.pivot = new Vector2(0.5f, 0f);
+            triangleRect.anchoredPosition = new Vector2(0f, 8f);
+            triangleRect.sizeDelta = new Vector2(12f, 8f);
+
+            Image triangle = triangleObject.AddComponent<Image>();
+            triangle.sprite = UpTriangle;
+            triangle.raycastTarget = false;
+
+            GradientStopMarker marker = markerObject.AddComponent<GradientStopMarker>();
+            marker.Initialize(this, previewRect, stopIndex, line, square, triangle);
+            marker.SetFraction(texturePseudoColorStepPositions[textureIndex][stopIndex]);
+            marker.SetSelected(stopIndex == activeGradientStop);
+            gradientStopMarkers.Add(marker);
+        }        
+
+        private void SetMarkerFraction(RectTransform markerRect, float fraction)
+        {
+            fraction = Mathf.Clamp01(fraction);
+            markerRect.anchorMin = new Vector2(fraction, 0f);
+            markerRect.anchorMax = new Vector2(fraction, 1f);
+            markerRect.anchoredPosition = Vector2.zero;
+        }        
+
+        private Sprite GetUpTriangleSprite()
+        {
+            const int width = 16;
+            const int height = 8;
+
+            Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[width * height];
+
+            for (int y = 0; y < height; y++)
+            {
+                int halfWidth = Mathf.RoundToInt(
+                    (1f - y / (float)(height - 1)) * (width - 1) * 0.5f
+                );
+
+                for (int x = width / 2 - halfWidth; x <= width / 2 + halfWidth; x++)
+                    pixels[y * width + x] = Color.white;
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            texture.filterMode = FilterMode.Point;
+
+            return Sprite.Create(
+                texture,
+                new Rect(0f, 0f, width, height),
+                new Vector2(0.5f, 0.5f)
+            );
+        }
+    
+        private void CreateStopPositionControl(Transform parent)
+        {
+            GameObject row = CreateUIObject(
+                "StopPositionControlRow",
+                parent
+            );
+
+            LayoutElement rowLayout =
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;     
+
+            Text text = CreateText(
+                "RelativePosition",
+                row.transform,
+                "RelativePosition",
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;  
+
+            LayoutElement textLayout = text.GetComponent<LayoutElement>();
+            if (textLayout == null)
+                textLayout = text.gameObject.AddComponent<LayoutElement>();
+
+            textLayout.minWidth = text.preferredWidth;
+            textLayout.preferredWidth = text.preferredWidth;
+            textLayout.flexibleWidth = 0f;             
+
+            InputField positionInput = CreateInputField(
+                row.transform
+            );
+
+            LayoutElement inputLayout =
+                positionInput.gameObject.AddComponent<LayoutElement>();
+
+            inputLayout.preferredWidth = 48f;
+            inputLayout.minWidth = 48f;
+            inputLayout.flexibleWidth = 0f;
+            inputLayout.minHeight = 40f;
+            inputLayout.preferredHeight = 40f;
+
+            float initialValue = texturePseudoColorStepPositions[textureIndex][activeGradientStop]*100f;
+
+            positionInput.text = initialValue
+                .ToString("0.00", CultureInfo.InvariantCulture);
+
+            positionInput.onEndEdit.AddListener(text =>
+            {
+                if (float.TryParse(
+                    text, out float value))
+                {
+                    value = Mathf.Clamp(value, 0f, 100f);
+                    UpdateStopPosition(value/100f);         
+                }
+                else
+                {
+                    // Revert input to previous relative position.
+                    return;
+                }
+            });
+
+            Button addStopButton = CreateIconButton(
+                row.transform,
+                "Add Stop"
+            );
+
+            addStopButton.onClick.AddListener(() =>
+            {
+                return;
+            });        
+
+            Button deleteStopButton = CreateIconButton(
+                row.transform,
+                "Delete Stop"
+            );
+
+            deleteStopButton.onClick.AddListener(() =>
+            {
+                return;
+            });               
+        }
+
+        private void SelectGradientStop(int stopIndex)
+        {
+            if (stopIndex < 0 ||
+                stopIndex >= texturePseudoColorStepPositions[textureIndex].Count)
+                return;
+
+            activeGradientStop = stopIndex;
+
+            for (int i = 0; i < gradientStopMarkers.Count; i++)
+                gradientStopMarkers[i].SetSelected(i == activeGradientStop);
+
+            for (int i = 0; i < colorSliderImages.Length; i++)
+            {
+                if (colorSliderImages[i] != null)
+                    colorSliderImages[i].sprite = GetColorSliderSprite(i);
+            }
+
+            SetSlidersFromColor();
+        }
+
+        private void SetSlidersFromColor()
+        {
+            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
+
+            int intHue = (int)(hue*360f);
+            colorSliders[0].SetValueWithoutNotify(intHue);
+            colorInputs[0].SetTextWithoutNotify(intHue.ToString(CultureInfo.InvariantCulture));
+            int intSat = (int)(saturation*100f);
+            colorSliders[1].SetValueWithoutNotify(intSat);
+            colorInputs[1].SetTextWithoutNotify(intSat.ToString(CultureInfo.InvariantCulture));     
+            int intVal = (int)(value*100f);
+            colorSliders[2].SetValueWithoutNotify(intVal);
+            colorInputs[2].SetTextWithoutNotify(intVal.ToString(CultureInfo.InvariantCulture));            
+            int intR = (int)(baseColor.r*255f);
+            colorSliders[3].SetValueWithoutNotify(intR);
+            colorInputs[3].SetTextWithoutNotify(intR.ToString(CultureInfo.InvariantCulture));  
+            int intG = (int)(baseColor.g*255f);
+            colorSliders[4].SetValueWithoutNotify(intG);
+            colorInputs[4].SetTextWithoutNotify(intG.ToString(CultureInfo.InvariantCulture)); 
+            int intB = (int)(baseColor.b*255f);
+            colorSliders[5].SetValueWithoutNotify(intB);
+            colorInputs[5].SetTextWithoutNotify(intB.ToString(CultureInfo.InvariantCulture)); 
+            int intA = (int)(baseColor.a*100f);
+            colorSliders[6].SetValueWithoutNotify(intA);
+            colorInputs[6].SetTextWithoutNotify(intA.ToString(CultureInfo.InvariantCulture)); 
+            if (htmlColorInput != null)
+                htmlColorInput.SetTextWithoutNotify(FormatCurrentStopColor());
+        }
+
+        private void UpdateStopPosition(float value)
+        {
+
+            List<float> positions = texturePseudoColorStepPositions[textureIndex];
+            List<Color> colors = texturePseudocolorSteps[textureIndex];
+
+            int movingIndex = activeGradientStop;
+
+            if (movingIndex > 0)
+            {
+                if (value < texturePseudoColorStepPositions[textureIndex][activeGradientStop - 1])
+                {
+                    while (value < texturePseudoColorStepPositions[textureIndex][movingIndex - 1])
+                    {
+                        SwapGradientStops(movingIndex, movingIndex - 1);
+                        movingIndex--;
+                        if (movingIndex == 0)
+                        {
+                            break;
+                        }
+                    }
+                }                
+            }
+            else if (movingIndex < numberOfGradientStops - 1)
+            {
+                if (value > texturePseudoColorStepPositions[textureIndex][movingIndex + 1])
+                {
+                    while (value > texturePseudoColorStepPositions[textureIndex][movingIndex + 1])
+                    {
+                        SwapGradientStops(movingIndex, movingIndex + 1);
+                        movingIndex++;
+                        if (movingIndex == numberOfGradientStops - 1)
+                        {
+                            break;
+                        }
+                    }
+                }                
+            }
+
+            activeGradientStop = movingIndex;
+            positions[movingIndex] = value;
+
+
+            for (int i = 0; i < gradientStopMarkers.Count; i++)
+            {
+                gradientStopMarkers[i].SetStopIndex(i);
+                gradientStopMarkers[i].SetFraction(positions[i]);   
+                gradientStopMarkers[i].SetSelected(i == activeGradientStop);
+            }
+            RefreshPseudocolorPreview();
+            owner.textureInfoChanged = true;
+        }
+
+        private void SwapGradientStops(int firstIndex, int secondIndex)
+        {
+            List<float> positions = texturePseudoColorStepPositions[textureIndex];
+            float position = positions[firstIndex];
+            positions[firstIndex] = positions[secondIndex];
+            positions[secondIndex] = position;
+
+            List<Color> colors = texturePseudocolorSteps[textureIndex];
+            Color color = colors[firstIndex];
+            colors[firstIndex] = colors[secondIndex];
+            colors[secondIndex] = color;
+
+            GradientStopMarker marker = gradientStopMarkers[firstIndex];
+            gradientStopMarkers[firstIndex] = gradientStopMarkers[secondIndex];
+            gradientStopMarkers[secondIndex] = marker;
+        }
+
+        private void RefreshPseudocolorPreview()
+        {
+            Gradient gradient = CreateGradient(
+                texturePseudocolorSteps[textureIndex],
+                texturePseudoColorStepPositions[textureIndex]
+            );
+
+            const int height = 16;
+            int width = pseudocolorPreviewTexture.width;
+            Color[] pixels = new Color[width * height];
+
+            for (int x = 0; x < width; x++)
+            {
+                Color color = gradient.Evaluate(x / (float)(width - 1));
+
+                for (int y = 0; y < height; y++)
+                    pixels[y * width + x] = color;
+            }
+
+            pseudocolorPreviewTexture.SetPixels(pixels);
+            pseudocolorPreviewTexture.Apply();
+        }
+
+        private void CreateHSVRGBA(Transform parent)
+        {
+            GameObject colorSetter = CreateUIObject(
+                "ColorSetter",
+                parent
+            );            
+
+            colorSetterRect = colorSetter.GetComponent<RectTransform>();
+
+            colorSetterRect.pivot = new Vector2(0.5f, 0.5f);
+
+            colorSetterRect.anchorMin = new Vector2(0.5f, 0.5f);
+            colorSetterRect.anchorMax = new Vector2(0.5f, 0.5f);
+            colorSetterRect.pivot = new Vector2(0.5f, 0.5f);
+            colorSetterRect.anchoredPosition = Vector2.zero;
+
+            VerticalLayoutGroup externalLayout =
+                colorSetter.AddComponent<VerticalLayoutGroup>();
+
+            externalLayout.spacing = 6f;
+            externalLayout.padding = new RectOffset(0, 8, 0, 8);
+            externalLayout.childControlWidth = true;
+            externalLayout.childForceExpandHeight = false;
+            externalLayout.childForceExpandWidth = true;
+
+            CreateStopPositionControl(colorSetter.transform);
+            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);            
+            CreateSliderAndInputField(colorSetter.transform, 0, 360, (int)(360f*hue), 0, "H");
+            CreateSliderAndInputField(colorSetter.transform, 0, 100, (int)(100f*saturation), 1, "S");
+            CreateSliderAndInputField(colorSetter.transform, 0, 100, (int)(100f*value), 2, "V");
+            CreateSliderAndInputField(colorSetter.transform, 0, 255, (int)(255f*baseColor.r), 3, "R");
+            CreateSliderAndInputField(colorSetter.transform, 0, 255, (int)(255f*baseColor.g), 4, "G");
+            CreateSliderAndInputField(colorSetter.transform, 0, 255, (int)(255f*baseColor.b), 5, "B");
+            CreateSliderAndInputField(colorSetter.transform, 0, 100, (int)(100f*baseColor.a), 6, "A");
+            CreateHTMLTagPanel(colorSetter.transform);
+        }
+
+        private void CreateHTMLTagPanel(Transform parent)
+        {
+
+            GameObject row = CreateUIObject(
+                "HTMLRow",
+                parent
+            );
+
+            LayoutElement rowLayout =
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;          
+
+            Text text = CreateText(
+                "HTML",
+                row.transform,
+                "HTML notation",
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;     
+
+
+            LayoutElement textLayout = text.GetComponent<LayoutElement>();
+            if (textLayout == null)
+                textLayout = text.gameObject.AddComponent<LayoutElement>();
+
+            textLayout.minWidth = text.preferredWidth;
+            textLayout.preferredWidth = text.preferredWidth;
+            textLayout.flexibleWidth = 0f;
+
+            // Input field.
+            InputField input = CreateInputField(
+                row.transform
+            );
+
+            input.contentType = InputField.ContentType.IntegerNumber; //Change this to HTML string
+            input.characterLimit = 0;
+
+            LayoutElement inputLayout =
+                input.gameObject.AddComponent<LayoutElement>();
+
+            inputLayout.preferredWidth = 120f;
+            inputLayout.minWidth = 120f;
+            inputLayout.flexibleWidth = 0f;
+            inputLayout.minHeight = 40f;
+            inputLayout.preferredHeight = 40f;
+
+            input.contentType = InputField.ContentType.Standard;
+            input.characterValidation = InputField.CharacterValidation.None;
+            input.onValidateInput = ValidateHtmlColorCharacter;
+            input.characterLimit = 9; // # plus eight hex digits
+            htmlColorInput = input;
+            input.text = FormatCurrentStopColor();
+
+            input.onEndEdit.AddListener(text =>
+            {
+                if (ColorUtility.TryParseHtmlString(text, out Color parsedColor))
+                {
+                    if (text.Length == 7)
+                    {
+                        parsedColor.a = texturePseudocolorSteps[textureIndex][activeGradientStop].a;
+                    }
+                    ApplyStopColor(parsedColor);
+                }
+                else
+                {
+                    input.SetTextWithoutNotify(FormatCurrentStopColor());
+                }
+            });         
+        }
+
+        private char ValidateHtmlColorCharacter(
+            string currentText,
+            int charIndex,
+            char addedChar)
+        {
+            if (addedChar == '#' &&
+                charIndex == 0 &&
+                (string.IsNullOrEmpty(currentText) || currentText[0] != '#'))
+                return addedChar;
+
+            bool isHex =
+                (addedChar >= '0' && addedChar <= '9') ||
+                (addedChar >= 'a' && addedChar <= 'f') ||
+                (addedChar >= 'A' && addedChar <= 'F');
+
+            return isHex ? addedChar : '\0';
+        }
+
+        private string FormatCurrentStopColor()
+        {
+            Color color = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            return "#" + ColorUtility.ToHtmlStringRGBA(color);
+        }
+
+        private void CreateSliderAndInputField(Transform parent, int minimumValue, int maximumValue, int initialValue, int parameterIndex, string parameterName)
+        {
+
+            GameObject row = CreateUIObject(
+                "ControlRow",
+                parent
+            );
+
+            LayoutElement rowLayout =
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleCenter;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;          
+
+            Text text = CreateText(
+                "ParameterTag",
+                row.transform,
+                parameterName,
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;  
+
+            LayoutElement textLayout = text.GetComponent<LayoutElement>();
+            if (textLayout == null)
+                textLayout = text.gameObject.AddComponent<LayoutElement>();
+
+            textLayout.minWidth = 40f;
+            textLayout.preferredWidth = 40f;
+            textLayout.flexibleWidth = 0f;   
+
+            Slider slider = CreateSlider(row.transform, parameterIndex);
+
+            colorSliders[parameterIndex] = slider;
+
+            LayoutElement sliderLayout =
+                slider.gameObject.AddComponent<LayoutElement>();
+
+            sliderLayout.minWidth = 0f;
+            sliderLayout.flexibleWidth = 1f;
+            sliderLayout.minHeight = 40f;
+            sliderLayout.preferredHeight = 40f;
+
+            slider.minValue = minimumValue;
+            slider.maxValue = maximumValue;
+            slider.wholeNumbers = true;
+
+            initialValue = Mathf.Clamp(initialValue, minimumValue, maximumValue);
+            slider.value = initialValue;
+
+            // Input field.
+            InputField input = CreateInputField(
+                row.transform
+            );
+
+            colorInputs[parameterIndex] = input;
+
+            input.contentType = InputField.ContentType.IntegerNumber;
+            input.characterLimit = 0;
+
+            LayoutElement inputLayout =
+                input.gameObject.AddComponent<LayoutElement>();
+
+            inputLayout.preferredWidth = 48f;
+            inputLayout.minWidth = 48f;
+            inputLayout.flexibleWidth = 0f;
+            inputLayout.minHeight = 40f;
+            inputLayout.preferredHeight = 40f;
+
+            input.text = initialValue
+                .ToString("0", CultureInfo.InvariantCulture);
+
+            slider.onValueChanged.AddListener(value =>
+            {
+                int integerValue = (int)value;
+                input.SetTextWithoutNotify(integerValue.ToString(CultureInfo.InvariantCulture));
+                UpdateStopColor(integerValue, parameterIndex);
+            });
+
+            // Input updates slider and data.
+            input.onEndEdit.AddListener(text =>
+            {
+                if (int.TryParse(
+                    text, out int value))
+                {
+                    value = Mathf.Clamp(value, minimumValue, maximumValue);
+                    slider.SetValueWithoutNotify(value);
+                    input.SetTextWithoutNotify(value.ToString(CultureInfo.InvariantCulture));
+                    UpdateStopColor(value, parameterIndex);         
+                }
+                else
+                {
+                    RevertStopColorInput(parameterIndex);
+                }
+            });
+            
+        }
+
+        private InputField CreateInputField(Transform parent)
+        {
+            GameObject inputObject = CreateUIObject(
+                "TextInput",
+                parent
+            );
+
+            Image inputBackground =
+                inputObject.AddComponent<Image>();
+
+            inputBackground.color =
+                new Color(0.1f, 0.1f, 0.1f, 1f);
+
+            InputField input =
+                inputObject.AddComponent<InputField>();
+
+            input.contentType =
+                InputField.ContentType.DecimalNumber;
+
+            input.characterLimit = 6;
+
+            input.lineType =
+                InputField.LineType.SingleLine;
+
+            // Text.
+            Text text = CreateText(
+                "Text",
+                inputObject.transform,
+                "",
+                19,
+                FontStyle.Normal,
+                TextAnchor.MiddleCenter
+            );
+
+            text.color = Color.white;
+
+            RectTransform textRect =
+                text.GetComponent<RectTransform>();
+
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(3f, 1f);
+            textRect.offsetMax = new Vector2(-3f, -1f);
+
+            input.textComponent = text;
+
+            // Placeholder.
+            Text placeholder = CreateText(
+                "Placeholder",
+                inputObject.transform,
+                "0.00",
+                19,
+                FontStyle.Italic,
+                TextAnchor.MiddleCenter
+            );
+
+            placeholder.color =
+                new Color(0.6f, 0.6f, 0.6f);
+
+            RectTransform placeholderRect =
+                placeholder.GetComponent<RectTransform>();
+
+            placeholderRect.anchorMin = Vector2.zero;
+            placeholderRect.anchorMax = Vector2.one;
+            placeholderRect.offsetMin = new Vector2(3f, 1f);
+            placeholderRect.offsetMax = new Vector2(-3f, -1f);
+
+            input.placeholder = placeholder;
+
+            return input;
+        }
+
+
+        private Slider CreateSlider(Transform parent, int parameterIndex)
+        {
+            GameObject sliderObject = CreateUIObject(
+                "Slider",
+                parent
+            );
+
+            Slider slider = sliderObject.AddComponent<Slider>();
+
+            slider.direction = Slider.Direction.LeftToRight;
+
+            // Background.
+            GameObject background = CreateUIObject(
+                "Background",
+                sliderObject.transform
+            );
+
+            Image backgroundImage =
+                background.AddComponent<Image>();
+
+            //backgroundImage.color =
+                new Color(0.12f, 0.12f, 0.12f, 1f);
+
+            RectTransform backgroundRect =
+                background.GetComponent<RectTransform>();
+
+            backgroundRect.anchorMin = new Vector2(0f, 0.1f);
+            backgroundRect.anchorMax = new Vector2(1f, 0.9f);
+            backgroundRect.offsetMin = Vector2.zero;
+            backgroundRect.offsetMax = Vector2.zero;
+
+            // Fill.
+            GameObject fillArea = CreateUIObject(
+                "FillArea",
+                sliderObject.transform
+            );
+
+            RectTransform fillAreaRect =
+                fillArea.GetComponent<RectTransform>();
+
+            fillAreaRect.anchorMin = new Vector2(0f, 0.1f);
+            fillAreaRect.anchorMax = new Vector2(1f, 0.9f);
+            fillAreaRect.offsetMin = new Vector2(3f, 0f);
+            fillAreaRect.offsetMax = new Vector2(-3f, 0f);
+
+            GameObject fill = CreateUIObject(
+                "Fill",
+                fillArea.transform
+            );
+
+            backgroundImage.sprite = GetColorSliderSprite(parameterIndex);
+            colorSliderImages[parameterIndex] = backgroundImage;
+
+            RectTransform fillRect =
+                fill.GetComponent<RectTransform>();
+
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
+
+            // Handle.
+            GameObject handleArea = CreateUIObject(
+                "HandleArea",
+                sliderObject.transform
+            );
+
+            RectTransform handleAreaRect =
+                handleArea.GetComponent<RectTransform>();
+
+            handleAreaRect.anchorMin = Vector2.zero;
+            handleAreaRect.anchorMax = Vector2.one;
+            handleAreaRect.offsetMin = new Vector2(3f, 0f);
+            handleAreaRect.offsetMax = new Vector2(-3f, 0f);
+
+            GameObject handle = CreateUIObject(
+                "Handle",
+                handleArea.transform
+            );
+
+            Image handleImage = handle.AddComponent<Image>();
+            handleImage.color = Color.blue;
+
+            RectTransform handleRect =
+                handle.GetComponent<RectTransform>();
+
+            handleRect.sizeDelta = new Vector2(8f, 0f);
+
+            slider.fillRect = fillRect;
+            slider.handleRect = handleRect;
+            slider.targetGraphic = handleImage;
+
+            return slider;
+        }
+
+        private void UpdateStopColor(int newParameterValue, int parameterIndex)
+        {
+            
+            float realValue = (float)newParameterValue/colorSliders[parameterIndex].maxValue;
+            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color newColor = default;
+            Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
+
+            if (parameterIndex == 0)
+            {
+                newColor = Color.HSVToRGB(realValue,saturation,value);
+                newColor.a = baseColor.a;
+            }
+            else if (parameterIndex == 1)
+            {
+                newColor = Color.HSVToRGB(hue,realValue,value);    
+                newColor.a = baseColor.a;            
+            }
+            else if (parameterIndex == 2)
+            {
+                newColor = Color.HSVToRGB(hue,saturation,realValue);  
+                newColor.a = baseColor.a;              
+            }
+            else if (parameterIndex == 3)
+            {
+                newColor = new Color(realValue,baseColor.g,baseColor.b,baseColor.a);              
+            }
+            else if (parameterIndex == 4)
+            {
+                newColor = new Color(baseColor.r,realValue,baseColor.b,baseColor.a);              
+            }
+            else if (parameterIndex == 5)
+            {
+                newColor = new Color(baseColor.r,baseColor.g,realValue,baseColor.a);              
+            }
+            else
+            {
+                newColor = new Color(baseColor.r,baseColor.g,baseColor.b,realValue);   
+            }
+            texturePseudocolorSteps[textureIndex][activeGradientStop] = newColor;
+            RefreshPseudocolorPreview();
+            SetSlidersFromColor();
+            owner.textureInfoChanged = true;
+            return;
+        }
+
+        private void ApplyStopColor(Color color)
+        {
+            texturePseudocolorSteps[textureIndex][activeGradientStop] = color;
+
+            RefreshPseudocolorPreview();
+            SetSlidersFromColor();
+
+            for (int i = 0; i < colorSliderImages.Length; i++)
+            {
+                if (colorSliderImages[i] != null)
+                    colorSliderImages[i].sprite = GetColorSliderSprite(i);
+            }
+            owner.textureInfoChanged = true;
+        }
+
+        private void RevertStopColorInput(int parameterIndex)
+        {
+            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
+            int integerValue = 0;
+            if (parameterIndex == 0)
+            {
+                integerValue = (int)(360f*hue);
+            }
+            else if (parameterIndex == 1)
+            {
+                integerValue = (int)(100f*saturation);
+            }
+            else if (parameterIndex == 2)
+            {
+                integerValue = (int)(100f*value);       
+            }
+            else if (parameterIndex == 3)
+            {
+                integerValue = (int)(255f*baseColor.r);      
+            }
+            else if (parameterIndex == 4)
+            {
+                integerValue = (int)(255f*baseColor.g);          
+            }
+            else if (parameterIndex == 5)
+            {
+                integerValue=(int)(255f*baseColor.b);             
+            }
+            else
+            {
+                integerValue = (int)(100f*baseColor.a); 
+            }
+            colorInputs[parameterIndex].SetTextWithoutNotify(integerValue.ToString(CultureInfo.InvariantCulture));   
+            return;
+        }
+
+        private Sprite GetColorSliderSprite(int parameterIndex)
+        {
+            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            List<Color> stops = new List<Color>();
+            List<float> stopPositions = new List<float>();
+            Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
+
+            if (parameterIndex == 0)
+            {
+                for (int i = 0; i <= 6; i++)
+                {
+                    float position = i / 6f;
+                    Color stop = Color.HSVToRGB(position, saturation, value);
+                    stop.a = baseColor.a;
+
+                    stops.Add(stop);
+                    stopPositions.Add(position);
+                }
+            }
+            else if (parameterIndex == 1)
+            {
+                Color noSaturation = Color.HSVToRGB(hue, 0f, value);
+                Color fullSaturation = Color.HSVToRGB(hue, 1f, value);
+                noSaturation.a = baseColor.a;
+                fullSaturation.a = baseColor.a;
+
+                stops.Add(noSaturation);
+                stops.Add(fullSaturation);
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            else if (parameterIndex == 2)
+            {
+                Color noValue = Color.HSVToRGB(hue, saturation, 0f);
+                Color fullValue = Color.HSVToRGB(hue, saturation, 1f);
+                noValue.a = baseColor.a;
+                fullValue.a = baseColor.a;
+
+                stops.Add(noValue);
+                stops.Add(fullValue);
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            else if (parameterIndex == 3)
+            {
+                stops.Add(new Color(0f, baseColor.g, baseColor.b, baseColor.a));
+                stops.Add(new Color(1f, baseColor.g, baseColor.b, baseColor.a));
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            else if (parameterIndex == 4)
+            {
+                stops.Add(new Color(baseColor.r, 0f, baseColor.b, baseColor.a));
+                stops.Add(new Color(baseColor.r, 1f, baseColor.b, baseColor.a));
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            else if (parameterIndex == 5)
+            {
+                stops.Add(new Color(baseColor.r, baseColor.g, 0f, baseColor.a));
+                stops.Add(new Color(baseColor.r, baseColor.g, 1f, baseColor.a));
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            else if (parameterIndex == 6)
+            {
+                stops.Add(new Color(baseColor.r, baseColor.g, baseColor.b, 0f));
+                stops.Add(new Color(baseColor.r, baseColor.g, baseColor.b, 1f));
+                stopPositions.AddRange(new List<float> { 0f, 1f });
+            }
+            Gradient gradient = CreateGradient(stops, stopPositions); 
+            Sprite sprite = CreateRampPreview(gradient, true);
+            return sprite;
+        }
+        private Gradient CreateGradient(List<Color> colorStops, List<float> hexStopPositions)
+        {
+            var colorKeys = new GradientColorKey[colorStops.Count];
+            var alphaKeys = new GradientAlphaKey[colorStops.Count];
+
+            for (int i = 0; i < colorStops.Count; i++)
+            {
+                colorKeys[i] = new GradientColorKey(
+                    colorStops[i],
+                    hexStopPositions[i]
+                );
+                alphaKeys[i] = new GradientAlphaKey(
+                    colorStops[i].a,
+                    hexStopPositions[i]
+                );
+            }
+
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                colorKeys,
+                alphaKeys
+            );
+
+            return gradient;
+        }        
+
+        private Sprite CreateRampPreview(Gradient ramp, bool isContinuous)
+        {
+            const int width = 128;
+            const int height = 16;
+            Color color = default;
+
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color[width * height];
+
+            if (isContinuous)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    color = ramp.Evaluate(x / (float)(width - 1));
+
+                    for (int y = 0; y < height; y++)
+                        pixels[y * width + x] = color;
+                }                  
+            }
+            else
+            {
+                GradientColorKey[] colorKeys = ramp.colorKeys;
+                int x2 = 0;
+                for (int i = 1; i < colorKeys.Length; i++)
+                {
+                    color = ramp.Evaluate(colorKeys[i-1].time);
+                    while(x2 / (float)(width - 1) < colorKeys[i].time)
+                    {
+                        for (int y = 0; y < height; y++)
+                            pixels[y * width + x2] = color;                            
+                        x2++;
+                    }
+                }
+                color = ramp.Evaluate(colorKeys[colorKeys.Length-1].time);
+                while(x2 / (float)(width - 1) < 1f)
+                {
+                    for (int y = 0; y < height; y++)
+                        pixels[y * width + x2] = color;                            
+                    x2++;
+                }
+                
+            }
+
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+
+            Sprite sprite = Sprite.Create(
+                texture,
+                new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f)
+            );
+
+            return sprite;
+        }        
+
+        private Button CreateIconButton(
+            Transform parent,
+            string symbol)
+        {
+            GameObject buttonObject = CreateUIObject(
+                symbol,
+                parent
+            );
+
+            Image buttonBackground = buttonObject.AddComponent<Image>();
+            buttonBackground.color = new Color(0.3f, 0.3f, 0.3f, 1f);
+
+            Outline border = buttonObject.AddComponent<Outline>();
+            border.effectColor = new Color(1f, 1f, 1f, 0.18f);
+            border.effectDistance = new Vector2(2f, 2f);
+            border.useGraphicAlpha = true;
+
+            Shadow shadow = buttonObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+            shadow.effectDistance = new Vector2(0f, -2f);
+            shadow.useGraphicAlpha = true;
+
+            Button button =
+                buttonObject.AddComponent<Button>();
+
+            button.targetGraphic = buttonBackground;
+
+            LayoutElement layout =
+                buttonObject.AddComponent<LayoutElement>();
+
+            layout.preferredHeight = 32f;
+
+            Text icon = CreateText(
+                "Icon",
+                buttonObject.transform,
+                symbol,
+                20,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            layout.preferredWidth = Mathf.Ceil(icon.preferredWidth) + 12f;
+            layout.minWidth = layout.preferredWidth;
+
+            RectTransform iconRect =
+                icon.GetComponent<RectTransform>();
+
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+
+            return button;
+        }
+
+        private Text CreateText(
+            string objectName,
+            Transform parent,
+            string text,
+            int fontSize,
+            FontStyle fontStyle,
+            TextAnchor alignment)
+        {
+            GameObject textObject = CreateUIObject(
+                objectName,
+                parent
+            );
+
+            Text textComponent =
+                textObject.AddComponent<Text>();
+
+            textComponent.text = text;
+            textComponent.font = Resources.GetBuiltinResource<Font>(
+                "LegacyRuntime.ttf"
+            );
+
+            textComponent.fontSize = fontSize;
+            textComponent.fontStyle = fontStyle;
+            textComponent.alignment = alignment;
+            textComponent.color = textColour;
+
+            textComponent.raycastTarget = false;
+
+            return textComponent;
+        }
+
+        private GameObject CreateUIObject(
+            string objectName,
+            Transform parent)
+        {
+            GameObject obj = new GameObject(
+                objectName,
+                typeof(RectTransform)
+            );
+
+            obj.transform.SetParent(parent, false);
+
+            return obj;
+        }    
+
+        private sealed class GradientStopMarker :
+            MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler
+        {
+            private PseudocolorUI owner;
+            private RectTransform previewRect;
+            private RectTransform markerRect;
+            private int stopIndex;
+
+            private Image lineImage;
+            private Image squareImage;
+            private Image triangleImage;
+
+            public void Initialize(
+                PseudocolorUI owner,
+                RectTransform previewRect,
+                int stopIndex,
+                Image lineImage,
+                Image squareImage,
+                Image triangleImage)
+            {
+                this.owner = owner;
+                this.previewRect = previewRect;
+                this.stopIndex = stopIndex;
+                this.lineImage = lineImage;
+                this.squareImage = squareImage;
+                this.triangleImage = triangleImage;
+                markerRect = transform as RectTransform;
+            }
+
+            public void SetFraction(float fraction)
+            {
+                owner.SetMarkerFraction(markerRect, fraction);
+            }
+
+            public void SetStopIndex(int index)
+            {
+                stopIndex = index;
+            }
+
+            public void OnPointerDown(PointerEventData eventData)
+            {
+                owner.SelectGradientStop(stopIndex);
+            }
+
+            public void OnBeginDrag(PointerEventData eventData)
+            {
+                owner.SelectGradientStop(stopIndex);
+                UpdatePosition(eventData);
+            }
+
+            public void OnDrag(PointerEventData eventData)
+            {
+                UpdatePosition(eventData);
+            }
+
+            public void SetSelected(bool isSelected)
+            {
+                Color markerColor = isSelected ? Color.blue : Color.white;
+
+                lineImage.color = markerColor;
+                squareImage.color = markerColor;
+                triangleImage.color = markerColor;
+            }
+
+            private void UpdatePosition(PointerEventData eventData)
+            {
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    previewRect,
+                    eventData.position,
+                    eventData.pressEventCamera,
+                    out Vector2 localPosition))
+                    return;
+
+                float fraction = Mathf.InverseLerp(
+                    previewRect.rect.xMin,
+                    previewRect.rect.xMax,
+                    localPosition.x
+                );
+
+                owner.UpdateStopPosition(fraction);
+            }
+        }
+        private sealed class PanelHeaderDragHandler :
+            MonoBehaviour, IBeginDragHandler, IDragHandler
+        {
+            private RectTransform panelRect;
+            private Vector2 pointerOffset;
+
+            public void Initialize(RectTransform panelRect)
+            {
+                this.panelRect = panelRect;
+            }
+
+            public void OnBeginDrag(PointerEventData eventData)
+            {
+                RectTransform parentRect = panelRect.parent as RectTransform;
+
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    parentRect,
+                    eventData.position,
+                    eventData.pressEventCamera,
+                    out Vector2 pointerPosition))
+                {
+                    pointerOffset = panelRect.anchoredPosition - pointerPosition;
+                }
+            }
+
+            public void OnDrag(PointerEventData eventData)
+            {
+                RectTransform parentRect = panelRect.parent as RectTransform;
+
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    parentRect,
+                    eventData.position,
+                    eventData.pressEventCamera,
+                    out Vector2 pointerPosition))
+                {
+                    panelRect.anchoredPosition = pointerPosition + pointerOffset;
+                }
+            }
+        }
+
+
+    }
+}
