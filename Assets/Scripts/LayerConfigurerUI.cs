@@ -29,6 +29,7 @@ namespace ProceduralMeshes {
         List<List<float>> texturePseudoColorStepPositions;
         List<bool> texturePseudocolorContinuous;
         public List<int> texturePseudocolorIndexes;
+        public List<string> availablePseudocolorNames = new List<string> {"Greyscale", "Viridis", "Plasma", "Inferno", "Blue-White-Red"};
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -47,6 +48,7 @@ namespace ProceduralMeshes {
         InputField multiBandGreenMaxValue;
         InputField multiBandBlueMinValue;
         InputField multiBandBlueMaxValue;
+        Button modifyButton;
         private static readonly string[] displayModeNames =
         {
             "Singleband grey",
@@ -758,10 +760,10 @@ namespace ProceduralMeshes {
                 UpdateColorRampDropdownSprites(colorRampDropdown, isContinuous);
             });
 
-            Button modifyButtom = CreateIconButton(pseudocolorManager.transform, "Modify"); 
+            modifyButton = CreateIconButton(pseudocolorManager.transform, "Modify"); 
 
-            modifyButtom.gameObject.AddComponent<PseudocolorHandler>()
-            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, layerController);
+            modifyButton.gameObject.AddComponent<PseudocolorHandler>()
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, layerController);
                         
         }
 
@@ -1007,6 +1009,8 @@ namespace ProceduralMeshes {
             texturePseudocolorSteps[textureIndex] = steps;
             texturePseudoColorStepPositions[textureIndex] = positions;
             texturePseudocolorIndexes[textureIndex] = selectedIndex;
+            if (modifyButton!=null)
+                modifyButton.GetComponent<PseudocolorHandler>().texturePseudocolorIndex = selectedIndex;
             layerController.textureInfoChanged = true;
         }        
 
@@ -1553,9 +1557,11 @@ namespace ProceduralMeshes {
             MonoBehaviour, IPointerClickHandler
         {
             public int textureIndex;
+            public int texturePseudocolorIndex;
             public List<List<int2>> textureBandRangeValues;
             List<List<Color>> texturePseudocolorSteps;
             List<List<float>> texturePseudoColorStepPositions;
+            List<string> pseudocolorNames;
             LayerControllerUI layerController;
 
             public void Initialize(
@@ -1563,12 +1569,16 @@ namespace ProceduralMeshes {
                 List<List<int2>> textureBandRangeValues,
                 List<List<Color>> texturePseudocolorSteps,
                 List<List<float>> texturePseudoColorStepPositions,
+                int texturePseudocolorIndex,
+                List<string> pseudocolorNames,
                 LayerControllerUI layerController)
             {
                 this.textureIndex = textureIndex;
                 this.textureBandRangeValues = textureBandRangeValues;
                 this.texturePseudocolorSteps = texturePseudocolorSteps;
                 this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
+                this.texturePseudocolorIndex = texturePseudocolorIndex;
+                this.pseudocolorNames = pseudocolorNames;
                 this.layerController = layerController;
             }
 
@@ -1598,7 +1608,7 @@ namespace ProceduralMeshes {
                 PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorIndex, pseudocolorNames, layerController);                
             }
         }
 

@@ -16,9 +16,11 @@ namespace ProceduralMeshes {
     public class PseudocolorUI : MonoBehaviour
     {
         public int textureIndex;
+        public int texturePseudocolorIndex;
         public List<List<int2>> textureBandRangeValues;
         List<List<Color>> texturePseudocolorSteps;
         List<List<float>> texturePseudoColorStepPositions;
+        public List<string> pseudocolorNames;
         private RectTransform panelRect;
         private RectTransform colorSetterRect; 
         public Color panelColour = new Color(0.75f, 0.75f, 0.75f, 1f);
@@ -40,7 +42,7 @@ namespace ProceduralMeshes {
         private GameObject pseudocolorVisualizePanel;
         LayerControllerUI owner;
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, int texturePseudocolorIndex, List<string> pseudocolorNames, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
@@ -48,6 +50,8 @@ namespace ProceduralMeshes {
             this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
             numberOfGradientStops = texturePseudocolorSteps[textureIndex].Count;
             UpTriangle = GetUpTriangleSprite();
+            this.texturePseudocolorIndex = texturePseudocolorIndex;
+            this.pseudocolorNames = pseudocolorNames;
             this.owner = owner;
             GenerateUI();
         }
@@ -246,10 +250,143 @@ namespace ProceduralMeshes {
             externalLayout.childForceExpandHeight = false;
             externalLayout.childForceExpandWidth = true;
 
+            CreateNameSourceManager(panel.transform);
             CreatePseudocolorPanel(panel.transform);
             CreateHSVRGBA(panel.transform);
             return panel;
         }
+
+        private void CreateNameSourceManager(Transform parent)
+        {
+            GameObject row = CreateUIObject(
+                "NameSourceManagerRow",
+                parent
+            );
+
+            LayoutElement rowLayout = 
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 9f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;     
+
+            Text text = CreateText(
+                "PseudocolorName",
+                row.transform,
+                pseudocolorNames[texturePseudocolorIndex],
+                25,
+                FontStyle.Bold,
+                TextAnchor.MiddleLeft
+            );
+
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;  
+
+            LayoutElement textLayout = text.GetComponent<LayoutElement>();
+            if (textLayout == null)
+                textLayout = text.gameObject.AddComponent<LayoutElement>();
+
+            textLayout.minHeight = 40f;
+            textLayout.preferredHeight = 40f;
+            textLayout.minWidth = text.preferredWidth;
+            textLayout.preferredWidth = text.preferredWidth;
+            textLayout.flexibleWidth = 1f;             
+
+            CreatePseudocolorNameEditor(text);
+
+            Button loadFromFileButton = CreateIconButton(
+                row.transform,
+                "Load from file"
+            );
+
+            loadFromFileButton.onClick.AddListener(() =>
+            {
+                return;
+            });
+
+            Button saveToFileButton = CreateIconButton(
+                row.transform,
+                "Save to file"
+            );
+
+            saveToFileButton.onClick.AddListener(() =>
+            {
+                return;
+            });
+
+            }
+
+            private void CreatePseudocolorNameEditor(Text label)
+            {
+                label.raycastTarget = true;
+
+                GameObject editObject = CreateUIObject(
+                    "LayerNameInput",
+                    label.transform
+                );
+
+                RectTransform editRect = editObject.GetComponent<RectTransform>();
+                editRect.anchorMin = Vector2.zero;
+                editRect.anchorMax = Vector2.one;
+                editRect.offsetMin = Vector2.zero;
+                editRect.offsetMax = Vector2.zero;
+
+                Image background = editObject.AddComponent<Image>();
+                background.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+
+                InputField input = editObject.AddComponent<InputField>();
+                input.targetGraphic = background;
+                input.contentType = InputField.ContentType.Standard;
+                input.lineType = InputField.LineType.SingleLine;
+
+                input.customCaretColor = true;
+                input.caretColor = Color.white;
+                input.caretWidth = 2;
+                input.caretBlinkRate = 0.55f;
+                input.selectionColor = new Color(0.2f, 0.55f, 0.9f, 0.5f);
+
+                Text inputText = CreateText(
+                    "Text",
+                    editObject.transform,
+                    "",
+                    22,
+                    FontStyle.Normal,
+                    TextAnchor.MiddleLeft
+                );
+
+                RectTransform inputTextRect = inputText.GetComponent<RectTransform>();
+                inputTextRect.anchorMin = Vector2.zero;
+                inputTextRect.anchorMax = Vector2.one;
+                inputTextRect.offsetMin = new Vector2(4f, 0f);
+                inputTextRect.offsetMax = new Vector2(-4f, 0f);
+
+                input.textComponent = inputText;
+                editObject.SetActive(false);
+
+                label.gameObject
+                    .AddComponent<NameDoubleClickHandler>()
+                    .Initialize(this,texturePseudocolorIndex,label,editObject,input);
+
+                input.onEndEdit.AddListener(value =>
+                {
+                    if (!string.IsNullOrWhiteSpace(value))
+                        pseudocolorNames[texturePseudocolorIndex] = value.Trim();
+
+                    label.text = pseudocolorNames[texturePseudocolorIndex];
+                    label.enabled = true;
+                    editObject.SetActive(false);
+                });
+            }
+
 
         private void CreatePseudocolorPanel(Transform parent)
         {
@@ -264,7 +401,7 @@ namespace ProceduralMeshes {
 
             Image panelImage = panel.AddComponent<Image>();
             panelImage.sprite = sprite;
-            panelImage.raycastTarget = false;
+            panelImage.raycastTarget = true;
             pseudocolorPreviewImage = panelImage;
             pseudocolorPreviewTexture = sprite.texture;
 
@@ -274,6 +411,9 @@ namespace ProceduralMeshes {
             pseudocolorVisualizePanel = panel;
 
             LayoutElement layout = panel.AddComponent<LayoutElement>();
+
+            RectTransform pseudocolorPanelRectTransform = panel.GetComponent<RectTransform>();
+            panel.gameObject.AddComponent<PseudocolorGradientDoubleClickHandler>().Initialize(this, pseudocolorPanelRectTransform);
 
             layout.minHeight = 50f;
             layout.preferredHeight = 50f;
@@ -389,7 +529,7 @@ namespace ProceduralMeshes {
             HorizontalLayoutGroup rowGroup =
                 row.AddComponent<HorizontalLayoutGroup>();
 
-            rowGroup.spacing = 5f;
+            rowGroup.spacing = 9f;
             rowGroup.childAlignment = TextAnchor.MiddleLeft;
 
             rowGroup.childControlWidth = true;
@@ -604,7 +744,7 @@ namespace ProceduralMeshes {
                 {
                     while (value < texturePseudoColorStepPositions[textureIndex][movingIndex - 1])
                     {
-                        SwapGradientStops(movingIndex, movingIndex - 1);
+                        SwapGradientStops(movingIndex-1, movingIndex);
                         movingIndex--;
                         if (movingIndex == 0)
                         {
@@ -613,7 +753,7 @@ namespace ProceduralMeshes {
                     }
                 }                
             }
-            else if (movingIndex < numberOfGradientStops - 1)
+            if (movingIndex < numberOfGradientStops - 1)
             {
                 if (value > texturePseudoColorStepPositions[textureIndex][movingIndex + 1])
                 {
@@ -1403,10 +1543,10 @@ namespace ProceduralMeshes {
             );
 
             Image buttonBackground = buttonObject.AddComponent<Image>();
-            buttonBackground.color = new Color(0.3f, 0.3f, 0.3f, 1f);
+            buttonBackground.color = new Color(0.5f, 0.5f, 0.5f, 1f);
 
             Outline border = buttonObject.AddComponent<Outline>();
-            border.effectColor = new Color(1f, 1f, 1f, 0.18f);
+            border.effectColor = new Color(0f, 0f, 0f, 0.8f);
             border.effectDistance = new Vector2(2f, 2f);
             border.useGraphicAlpha = true;
 
@@ -1575,6 +1715,97 @@ namespace ProceduralMeshes {
                 owner.UpdateStopPosition(fraction);
             }
         }
+
+        private sealed class PseudocolorGradientDoubleClickHandler :
+            MonoBehaviour, IPointerClickHandler
+        {
+            private PseudocolorUI owner;
+            private RectTransform targetPanel;
+
+            public void Initialize(PseudocolorUI owner, RectTransform targetPanel)
+            {
+                this.owner = owner;
+                this.targetPanel = targetPanel;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (eventData.clickCount < 2)
+                    return;
+
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        targetPanel,
+                        eventData.position,
+                        eventData.pressEventCamera,
+                        out Vector2 localPosition))
+                    return;
+
+                Rect rect = targetPanel.rect;
+                if (rect.width <= 0f)
+                    return;
+
+                float position = Mathf.InverseLerp(rect.xMin, rect.xMax, localPosition.x);
+
+                List<float> positions =
+                    owner.texturePseudoColorStepPositions[owner.textureIndex];
+
+                int index = 0;
+                while (positions[index] < position)
+                {
+                    index++;
+                    if (index >= positions.Count)
+                    {
+                        break;
+                    }                    
+                }
+
+
+                const float epsilon = 0.0001f;
+                if (index > 0 && Mathf.Abs(positions[index - 1] - position) < epsilon)
+                    return;
+                if (index < positions.Count && Mathf.Abs(positions[index] - position) < epsilon)
+                    return;
+
+                owner.AddStop(index, position);
+            }
+        }
+
+        private sealed class NameDoubleClickHandler :
+            MonoBehaviour, IPointerClickHandler
+        {
+            private PseudocolorUI owner;
+            private int texturePseudocolorIndex;
+            private Text label;
+            private GameObject editObject;
+            private InputField input;
+
+            public void Initialize(
+                PseudocolorUI owner,
+                int texturePseudocolorIndex,
+                Text label,
+                GameObject editObject,
+                InputField input)
+            {
+                this.owner = owner;
+                this.texturePseudocolorIndex = texturePseudocolorIndex;
+                this.label = label;
+                this.editObject = editObject;
+                this.input = input;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (eventData.clickCount < 2 || editObject.activeSelf)
+                    return;
+
+                label.enabled = false;
+                editObject.SetActive(true);
+                input.SetTextWithoutNotify(owner.pseudocolorNames[texturePseudocolorIndex]);
+                input.Select();
+                input.ActivateInputField();
+            }
+        }
+
         private sealed class PanelHeaderDragHandler :
             MonoBehaviour, IBeginDragHandler, IDragHandler
         {
