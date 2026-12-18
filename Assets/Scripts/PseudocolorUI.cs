@@ -259,8 +259,8 @@ namespace ProceduralMeshes {
                 parent
             );
 
-            Gradient gradient = CreateGradient(texturePseudocolorSteps[textureIndex], texturePseudoColorStepPositions[textureIndex]); 
-            Sprite sprite = CreateRampPreview(gradient, true);
+            List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
+            Sprite sprite = CreateRampPreview(gradient, texturePseudoColorStepPositions[textureIndex], true);
 
             Image panelImage = panel.AddComponent<Image>();
             panelImage.sprite = sprite;
@@ -401,7 +401,7 @@ namespace ProceduralMeshes {
             Text text = CreateText(
                 "RelativePosition",
                 row.transform,
-                "RelativePosition",
+                "RelativePosition (%)",
                 25,
                 FontStyle.Bold,
                 TextAnchor.MiddleCenter
@@ -662,24 +662,13 @@ namespace ProceduralMeshes {
 
         private void RefreshPseudocolorPreview()
         {
-            Gradient gradient = CreateGradient(
-                texturePseudocolorSteps[textureIndex],
-                texturePseudoColorStepPositions[textureIndex]
-            );
-
-            const int height = 16;
+            int height = 16;
             int width = pseudocolorPreviewTexture.width;
-            Color[] pixels = new Color[width * height];
+            List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
+            Color[] newPixels = CreateRampPreviewAsPixels(gradient, texturePseudoColorStepPositions[textureIndex], true, width, height);
 
-            for (int x = 0; x < width; x++)
-            {
-                Color color = gradient.Evaluate(x / (float)(width - 1));
 
-                for (int y = 0; y < height; y++)
-                    pixels[y * width + x] = color;
-            }
-
-            pseudocolorPreviewTexture.SetPixels(pixels);
+            pseudocolorPreviewTexture.SetPixels(newPixels);
             pseudocolorPreviewTexture.Apply();
         }
 
@@ -1149,10 +1138,7 @@ namespace ProceduralMeshes {
             {
                 newColor = new Color(baseColor.r,baseColor.g,baseColor.b,realValue);   
             }
-            texturePseudocolorSteps[textureIndex][activeGradientStop] = newColor;
-            RefreshPseudocolorPreview();
-            SetSlidersFromColor();
-            owner.textureInfoChanged = true;
+            ApplyStopColor(newColor);
             return;
         }
 
@@ -1244,7 +1230,6 @@ namespace ProceduralMeshes {
                 Color fullValue = Color.HSVToRGB(hue, saturation, 1f);
                 noValue.a = baseColor.a;
                 fullValue.a = baseColor.a;
-
                 stops.Add(noValue);
                 stops.Add(fullValue);
                 stopPositions.AddRange(new List<float> { 0f, 1f });
@@ -1273,79 +1258,126 @@ namespace ProceduralMeshes {
                 stops.Add(new Color(baseColor.r, baseColor.g, baseColor.b, 1f));
                 stopPositions.AddRange(new List<float> { 0f, 1f });
             }
-            Gradient gradient = CreateGradient(stops, stopPositions); 
-            Sprite sprite = CreateRampPreview(gradient, true);
+            List<Gradient> gradient = CreateGradient(stops); 
+            Sprite sprite = CreateRampPreview(gradient, stopPositions, true);
             return sprite;
         }
-        private Gradient CreateGradient(List<Color> colorStops, List<float> hexStopPositions)
+        private List<Gradient> CreateGradient(List<Color> colorStops)
         {
-            var colorKeys = new GradientColorKey[colorStops.Count];
-            var alphaKeys = new GradientAlphaKey[colorStops.Count];
-
-            for (int i = 0; i < colorStops.Count; i++)
-            {
-                colorKeys[i] = new GradientColorKey(
-                    colorStops[i],
-                    hexStopPositions[i]
-                );
-                alphaKeys[i] = new GradientAlphaKey(
-                    colorStops[i].a,
-                    hexStopPositions[i]
-                );
-            }
 
             var gradient = new Gradient();
-            gradient.SetKeys(
-                colorKeys,
-                alphaKeys
-            );
 
-            return gradient;
-        }        
-
-        private Sprite CreateRampPreview(Gradient ramp, bool isContinuous)
-        {
-            const int width = 128;
-            const int height = 16;
-            Color color = default;
-
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            var pixels = new Color[width * height];
-
-            if (isContinuous)
+            if (numberOfGradientStops == 1)
             {
-                for (int x = 0; x < width; x++)
-                {
-                    color = ramp.Evaluate(x / (float)(width - 1));
+                var colorKeys = new GradientColorKey[1];
+                var alphaKeys = new GradientAlphaKey[1];
 
-                    for (int y = 0; y < height; y++)
-                        pixels[y * width + x] = color;
-                }                  
+                colorKeys[0] = new GradientColorKey(colorStops[0], 0f); 
+                alphaKeys[0] = new GradientAlphaKey(colorStops[0].a, 0f); 
+
+                gradient.SetKeys(
+                    colorKeys,
+                    alphaKeys
+                );
+                return new List<Gradient> {gradient};
             }
             else
             {
-                GradientColorKey[] colorKeys = ramp.colorKeys;
-                int x2 = 0;
-                for (int i = 1; i < colorKeys.Length; i++)
+
+                var colorKeys = new GradientColorKey[2];
+                var alphaKeys = new GradientAlphaKey[2];
+                List<Gradient> toReturn = new List<Gradient>();
+
+                for (int i = 1; i < colorStops.Count; i++)
                 {
-                    color = ramp.Evaluate(colorKeys[i-1].time);
-                    while(x2 / (float)(width - 1) < colorKeys[i].time)
-                    {
-                        for (int y = 0; y < height; y++)
-                            pixels[y * width + x2] = color;                            
-                        x2++;
-                    }
+                    colorKeys[0] = new GradientColorKey(colorStops[i-1], 0f); 
+                    alphaKeys[0] = new GradientAlphaKey(colorStops[i-1].a, 0f); 
+                    colorKeys[1] = new GradientColorKey(colorStops[i], 1f); 
+                    alphaKeys[1] = new GradientAlphaKey(colorStops[i].a, 1f); 
+
+                    gradient = new Gradient();
+                    gradient.SetKeys(
+                        colorKeys,
+                        alphaKeys
+                    );
+                    toReturn.Add(gradient);
+                    
                 }
-                color = ramp.Evaluate(colorKeys[colorKeys.Length-1].time);
-                while(x2 / (float)(width - 1) < 1f)
+
+                return toReturn;
+
+            }
+
+        }        
+
+        private Color[] CreateRampPreviewAsPixels(List<Gradient> ramp, List<float> positions, bool isContinuous, int width, int height)
+        {
+            Color color = default;
+            var pixels = new Color[width * height];     
+
+            if (positions.Count == 1)
+            {
+                Array.Fill(pixels,ramp[0].Evaluate(0f));
+            }
+
+            else if (isContinuous)
+            {
+
+                int x = 0;
+
+                for (int i = 0; i < ramp.Count; i++)
+                {
+                    while((float) x / (float)(width - 1) <= positions[i + 1])
+                        {
+                            color = ramp[i].Evaluate(Mathf.Max(0f,x / (float)(width - 1) - positions[i])/(positions[i+1]-positions[i]));
+                            for (int y = 0; y < height; y++)
+                                pixels[y * width + x] = color;  
+                            x++;                      
+                        }   
+                }                       
+                color = ramp[ramp.Count-1].Evaluate(1f);
+                while (x < width)
                 {
                     for (int y = 0; y < height; y++)
-                        pixels[y * width + x2] = color;                            
-                    x2++;
+                        pixels[y * width + x] = color;  
+                    x++;                                      
+                }
+            }
+
+            else
+            {
+                int x2 = 0;
+
+                for (int i = 0; i < ramp.Count; i++)
+                {
+                    color = ramp[i].Evaluate(0f);
+                    while((float) x2 / (float)(width - 1) <= positions[i + 1])
+                        {
+                            for (int y = 0; y < height; y++)
+                                pixels[y * width + x2] = color;  
+                            x2++;                      
+                        }   
+                }    
+                color = ramp[ramp.Count-1].Evaluate(1f);
+                while (x2< width)
+                {
+                    for (int y = 0; y < height; y++)
+                        pixels[y * width + x2] = color;  
+                    x2++;                                      
                 }
                 
             }
+            return pixels;
+        }
 
+        private Sprite CreateRampPreview(List<Gradient> ramp, List<float> positions, bool isContinuous)
+        {
+
+            const int width = 128;
+            const int height = 16;
+
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            Color[] pixels = CreateRampPreviewAsPixels(ramp,positions,isContinuous, width, height);
 
             texture.SetPixels(pixels);
             texture.Apply();
