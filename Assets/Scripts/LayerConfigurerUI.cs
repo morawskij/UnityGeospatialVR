@@ -39,7 +39,7 @@ namespace ProceduralMeshes {
         public int titleHeight = 60;
         public int panelWidth = 400;
         public LayerControllerUI layerController;
-        TMP_Dropdown displayModeDropdown;
+        TMP_Dropdown pseudocolorRampDropdown;
         TMP_Dropdown singleBandDropdown;
         TMP_Dropdown multiBandDropdownRed;
         TMP_Dropdown multiBandDropdownGreen;
@@ -291,6 +291,7 @@ namespace ProceduralMeshes {
             {
                 dropdown.captionText.fontSize = 25f;
                 dropdown.captionText.color = Color.black;
+                dropdown.captionText.overflowMode = TextOverflowModes.Ellipsis;
             }
 
             if (dropdown.itemText != null)
@@ -311,7 +312,7 @@ namespace ProceduralMeshes {
                 optionText.margin = new Vector4(0f,0f,0f,0f);
                 optionText.verticalAlignment = VerticalAlignmentOptions.Middle;
                 optionText.enableAutoSizing = false;
-                optionText.overflowMode = TextOverflowModes.Overflow;
+                optionText.overflowMode = TextOverflowModes.Ellipsis;
             }            
 
             const float previewWidth = 120f;
@@ -390,9 +391,14 @@ namespace ProceduralMeshes {
                     longestLabelWidth,
                     dropdown.itemText.GetPreferredValues(option, 10000f, 10000f).x
                 );
+                if (longestLabelWidth > 1000f)
+                {
+                    longestLabelWidth = 1000f;
+                    break;
+                }
             }
 
-            const float dropdownPadding = 50f;
+            const float dropdownPadding = 70f;
             float previewSpace = useImages ? previewLeft + previewWidth + textGap : 0f;
             float desiredWidth = Mathf.Ceil(longestLabelWidth + dropdownPadding + previewSpace);
 
@@ -756,7 +762,7 @@ namespace ProceduralMeshes {
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
 
-            displayModeDropdown =
+            pseudocolorRampDropdown =
                 ColorRampDropdown(pseudocolorManager.transform);
 
             Toggle continuousToggle =
@@ -798,17 +804,23 @@ namespace ProceduralMeshes {
                 : colorRampPreviewSpritesNonContinuous;
 
 
-            for (int i = 0; i < displayModeDropdown.options.Count; i++)
-                displayModeDropdown.options[i].image = previews[i];
+            for (int i = 0; i < pseudocolorRampDropdown.options.Count-1; i++)
+                pseudocolorRampDropdown.options[i+1].image = previews[i];
 
-            displayModeDropdown.RefreshShownValue();
+            pseudocolorRampDropdown.RefreshShownValue();
         }
 
         public void UpdateColorRampSprite(int pseudocolorIndex)
         {
             List<Gradient> ramp = CreateGradient(availablePseudocolorSteps[pseudocolorIndex]);
-            displayModeDropdown.options[pseudocolorIndex].image = CreateRampPreview(ramp,texturePseudoColorStepPositions[textureIndex],pseudocolorIndex, false);
-            displayModeDropdown.RefreshShownValue();
+            pseudocolorRampDropdown.options[pseudocolorIndex+1].image = CreateRampPreview(ramp,texturePseudoColorStepPositions[textureIndex],pseudocolorIndex, false);
+            pseudocolorRampDropdown.RefreshShownValue();
+        }
+
+        public void UpdateColorRampName(int pseudocolorIndex)
+        {
+            pseudocolorRampDropdown.options[pseudocolorIndex+1].text = availablePseudocolorNames[pseudocolorIndex];
+            pseudocolorRampDropdown.RefreshShownValue();
         }
 
         private Toggle CreatePseudocolorContinuousToggle(Transform parent)
@@ -873,6 +885,8 @@ namespace ProceduralMeshes {
 
             dropdown.ClearOptions();
 
+            dropdown.options.Add(new TMP_Dropdown.OptionData("Create new custom", null, Color.white));
+
             for (int i = 0; i < availablePseudocolorNames.Count; i++)
             {
                 List<Gradient> ramp = CreateGradient(availablePseudocolorSteps[i]);
@@ -883,7 +897,7 @@ namespace ProceduralMeshes {
                 );
             }
 
-            dropdown.SetValueWithoutNotify(texturePseudocolorIndexes[textureIndex]);
+            dropdown.SetValueWithoutNotify(texturePseudocolorIndexes[textureIndex]+1);
             dropdown.RefreshShownValue();
 
             ApplyColorRamp(dropdown.value);
@@ -1031,8 +1045,8 @@ namespace ProceduralMeshes {
 
             if (needsCreation)
             {
-                colorRampPreviewTextures.Add(texture);
-                colorRampPreviewSprites.Add(sprite);                
+                colorRampPreviewTextures.Insert(pseudocolorIndex,texture);
+                colorRampPreviewSprites.Insert(pseudocolorIndex,sprite);                
             }
             else
             {
@@ -1055,8 +1069,8 @@ namespace ProceduralMeshes {
 
             if (needsCreation)
             {
-                colorRampPreviewTexturesNonContinuous.Add(texture2);
-                colorRampPreviewSpritesNonContinuous.Add(spriteNonContinuous);
+                colorRampPreviewTexturesNonContinuous.Insert(pseudocolorIndex,texture2);
+                colorRampPreviewSpritesNonContinuous.Insert(pseudocolorIndex,spriteNonContinuous);
             }
             else
             {
@@ -1069,14 +1083,67 @@ namespace ProceduralMeshes {
 
         private void ApplyColorRamp(int selectedIndex)
         {
+            if (selectedIndex > 0)
+            {
+                texturePseudocolorIndexes[textureIndex] = selectedIndex-1;
+                texturePseudocolorSteps[textureIndex] = availablePseudocolorSteps[texturePseudocolorIndexes[textureIndex]];
+                texturePseudoColorStepPositions[textureIndex] = availablePseudoColorStepPositions[texturePseudocolorIndexes[textureIndex]];
 
-            texturePseudocolorIndexes[textureIndex] = selectedIndex;
-            texturePseudocolorSteps[textureIndex] = availablePseudocolorSteps[texturePseudocolorIndexes[textureIndex]];
-            texturePseudoColorStepPositions[textureIndex] = availablePseudoColorStepPositions[texturePseudocolorIndexes[textureIndex]];
+                if (modifyButton!=null)
+                    modifyButton.GetComponent<PseudocolorHandler>().texturePseudocolorIndex = selectedIndex-1;
+                layerController.textureInfoChanged = true;                
+            }
+            else
+            {
+                int texturePseudocolorIndex = 0;
+                List<Color> textureMyPseudocolorSteps = new List<Color> {Color.white, Color.red};
+                List<float> textureMyPseudoColorStepPositions = new List<float> {0f, 1f};
+                bool textureMyPseudocolorContinuous = true;
+                string pseudocolorName = "My pseudocolor";
+                availablePseudocolorNames.Insert(0,pseudocolorName);
+                availablePseudocolorSteps.Insert(0,textureMyPseudocolorSteps);
+                availablePseudoColorStepPositions.Insert(0,textureMyPseudoColorStepPositions);
+                
+                List<Gradient> ramp = CreateGradient(textureMyPseudocolorSteps);
 
-            if (modifyButton!=null)
-                modifyButton.GetComponent<PseudocolorHandler>().texturePseudocolorIndex = selectedIndex;
-            layerController.textureInfoChanged = true;
+                Sprite preview = CreateRampPreview(ramp, textureMyPseudoColorStepPositions, 0, false);
+                pseudocolorRampDropdown.options.Insert(1,
+                    new TMP_Dropdown.OptionData(pseudocolorName, preview, Color.white)
+                );                
+
+                pseudocolorRampDropdown.SetValueWithoutNotify(1);
+                pseudocolorRampDropdown.RefreshShownValue();
+
+                texturePseudocolorContinuous[textureIndex] = textureMyPseudocolorContinuous;
+                texturePseudocolorSteps[textureIndex] = textureMyPseudocolorSteps;
+                texturePseudoColorStepPositions[textureIndex] = textureMyPseudoColorStepPositions;
+                layerController.textureInfoChanged = true;
+
+                GameObject canvasObject = new GameObject("PseudocolorUI_Canvas");
+
+                // Add Canvas
+                Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+                // Configure Canvas
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 12;
+
+                // Add CanvasScaler
+                CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+
+                // Add GraphicRaycaster
+                canvasObject.AddComponent<GraphicRaycaster>();
+
+                pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
+
+                // Initialize it with your project data
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, this, layerController);                
+            }
         }        
 
         private void CreateBrightnessContrastArea(Transform parent)

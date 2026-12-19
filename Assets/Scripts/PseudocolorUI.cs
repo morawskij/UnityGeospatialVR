@@ -572,7 +572,7 @@ namespace ProceduralMeshes {
                 editRect.offsetMax = Vector2.zero;
 
                 Image background = editObject.AddComponent<Image>();
-                background.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+                background.color = new Color(0.5f, 0.5f, 0.5f, 0.5f);
 
                 InputField input = editObject.AddComponent<InputField>();
                 input.targetGraphic = background;
@@ -613,6 +613,7 @@ namespace ProceduralMeshes {
                         pseudocolorNames[texturePseudocolorIndex] = value.Trim();
 
                     label.text = pseudocolorNames[texturePseudocolorIndex];
+                    layerConfigurer.UpdateColorRampName(texturePseudocolorIndex);
                     label.enabled = true;
                     editObject.SetActive(false);
                 });
