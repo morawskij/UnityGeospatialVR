@@ -21,6 +21,7 @@ public class LayerControllerUI : MonoBehaviour
     public List<bool> visibilityToggles;
     public List<bool> trueVisibilityToggles;
     public List<bool> obscurationVisibilityToggles;
+    public List<bool> pseudocolorVisibilityToggles;
     public List<float> textureOpacities;
     public List<string> textureNames;
     public List<float3> textureCenters;
@@ -95,6 +96,7 @@ public class LayerControllerUI : MonoBehaviour
         this.visibilityToggles = visibilityToggles;
         this.trueVisibilityToggles = new List<bool>(visibilityToggles);
         this.obscurationVisibilityToggles = new List<bool>(visibilityToggles);
+        this.pseudocolorVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;
         this.textureNames = textureNames;
         this.textureScopes = textureScopes;
@@ -138,7 +140,7 @@ public class LayerControllerUI : MonoBehaviour
         for (i=numberOfTextures-1; i>=0; i--)
         {
             ind = textureOrder[i];
-            if (textureOpacities[ind] >= 1f && trueVisibilityToggles[ind])
+            if (textureOpacities[ind] >= 1f && trueVisibilityToggles[ind] && pseudocolorVisibilityToggles[ind])
             {
                 break;
             }
@@ -976,7 +978,7 @@ public class LayerControllerUI : MonoBehaviour
         {
             DetermineObscurationWithoutPriorKnowledge();
         }
-        else if (value >= 1f)
+        else if (value >= 1f && pseudocolorVisibilityToggles[textureIndex])
         {
             DetermineObscuration(textureIndex, numberOfTextures - 1 - textureOrder.IndexOf(textureIndex));
         }
@@ -1572,7 +1574,7 @@ public class LayerControllerUI : MonoBehaviour
             {
                 textureID = textureOrder[i];
                 bool oldToggle = visibilityToggles[textureID];
-                obscurationVisibilityToggles[textureID] = obscurationVisibilityToggles[textureID] || (textureOpacities[textureOrder[i]]>=1f && !coverageMatrix[numberOfTextures*textureOrder[i]+textureID]);   
+                obscurationVisibilityToggles[textureID] = (obscurationVisibilityToggles[textureID] || (textureOpacities[textureOrder[i]]>=1f && !coverageMatrix[numberOfTextures*textureOrder[i]+textureID])) && pseudocolorVisibilityToggles[textureID];   
                 visibilityToggles[textureID] = trueVisibilityToggles[textureID] && textureOpacities[textureID]>0f && obscurationVisibilityToggles[textureID];     
                 textureToggleChanged = oldToggle != visibilityToggles[textureID];       
             }
@@ -1634,6 +1636,7 @@ public class LayerControllerUI : MonoBehaviour
                 availablePseudocolorNames,
                 availablePseudocolorSteps,
                 availablePseudoColorStepPositions,
+                pseudocolorVisibilityToggles,
                 this
 			);
 

@@ -32,7 +32,7 @@ namespace ProceduralMeshes {
         public List<string> availablePseudocolorNames;
         public List<List<Color>> availablePseudocolorSteps;
         public List<List<float>> availablePseudoColorStepPositions;
-        int numberOfAvailablePseudocolors;
+        public List<bool> pseudocolorVisibilityToggles;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;
@@ -67,7 +67,7 @@ namespace ProceduralMeshes {
         private List<Texture2D> colorRampPreviewTexturesNonContinuous;        
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -85,6 +85,7 @@ namespace ProceduralMeshes {
             this.availablePseudocolorNames = availablePseudocolorNames;
             this.availablePseudocolorSteps = availablePseudocolorSteps;
             this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+            this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
             this.colorRampPreviewSprites = new List<Sprite>();
             this.colorRampPreviewTextures = new List<Texture2D>();
             this.colorRampPreviewSpritesNonContinuous = new List<Sprite>();
@@ -291,7 +292,10 @@ namespace ProceduralMeshes {
             {
                 dropdown.captionText.fontSize = 25f;
                 dropdown.captionText.color = Color.black;
-                dropdown.captionText.overflowMode = TextOverflowModes.Ellipsis;
+                if (useImages)
+                {
+                    dropdown.captionText.overflowMode = TextOverflowModes.Ellipsis;                    
+                }
             }
 
             if (dropdown.itemText != null)
@@ -781,7 +785,7 @@ namespace ProceduralMeshes {
             modifyButton = CreateIconButton(pseudocolorManager.transform, "Modify"); 
 
             modifyButton.gameObject.AddComponent<PseudocolorHandler>()
-            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, this, layerController);
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, this, layerController);
                         
         }
 
@@ -1040,8 +1044,6 @@ namespace ProceduralMeshes {
                 new Vector2(0.5f, 0.5f)
             );
 
-            Debug.Log(colorRampPreviewTextures.Count);
-            Debug.Log(pseudocolorIndex);
 
             if (needsCreation)
             {
@@ -1142,7 +1144,7 @@ namespace ProceduralMeshes {
                 pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, this, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, this, layerController);                
             }
         }        
 
@@ -1331,7 +1333,15 @@ namespace ProceduralMeshes {
                 LayoutRebuilder.MarkLayoutForRebuild(stackParent);
 
             LayoutRebuilder.MarkLayoutForRebuild(panelRect);
+
+            int oldIndex = textureDisplayModes[textureIndex];
             textureDisplayModes[textureIndex] = selectedIndex;
+ 
+            if (textureDisplayModes[textureIndex] == 1 || oldIndex == 1)
+            {
+                CheckForTransparencyInPseudocolor();
+            }
+
             if (selectedIndex == 0)
             {
                 textureBands[textureIndex] = new int3(textureBands[textureIndex].x, textureBands[textureIndex].x, textureBands[textureIndex].x);
@@ -1360,6 +1370,38 @@ namespace ProceduralMeshes {
                 .ToString(CultureInfo.InvariantCulture);
             }
             layerController.textureInfoChanged = true;
+        }
+
+        private bool DetermineTransparencyFlag()
+        {
+            if (textureDisplayModes[textureIndex] != 1)
+            {
+                return true;
+            }
+            else
+            {
+                bool newFlag = true;
+                for (int i = 0; i < texturePseudocolorSteps[textureIndex].Count; i++)
+                {
+                    newFlag = newFlag && texturePseudocolorSteps[textureIndex][i].a >= 1f;
+                    if (!newFlag)
+                    {
+                        break;
+                    }
+                }
+                return newFlag;                 
+            }         
+        }
+
+        public void CheckForTransparencyInPseudocolor()
+        {
+            bool newFlag = DetermineTransparencyFlag();
+            bool oldFlag = pseudocolorVisibilityToggles[textureIndex];
+            pseudocolorVisibilityToggles[textureIndex] = newFlag;
+            if (newFlag != oldFlag)
+            {
+                layerController.DetermineObscurationWithoutPriorKnowledge();
+            }
         }
 
         private GameObject CreateUIObject(
@@ -1697,6 +1739,7 @@ namespace ProceduralMeshes {
             List<string> pseudocolorNames;
             List<List<Color>> availablePseudocolorSteps;
             List<List<float>> availablePseudoColorStepPositions;
+            List<bool> pseudocolorVisibilityToggles;
             LayerConfigurerUI layerConfigurer;
             LayerControllerUI layerController;
 
@@ -1710,6 +1753,7 @@ namespace ProceduralMeshes {
                 List<string> pseudocolorNames,
                 List<List<Color>> availablePseudocolorSteps,
                 List<List<float>> availablePseudoColorStepPositions,
+                List<bool> pseudocolorVisibilityToggles,
                 LayerConfigurerUI layerConfigurer,
                 LayerControllerUI layerController)
             {
@@ -1722,6 +1766,7 @@ namespace ProceduralMeshes {
                 this.pseudocolorNames = pseudocolorNames;
                 this.availablePseudocolorSteps = availablePseudocolorSteps;
                 this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+                this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
                 this.layerConfigurer = layerConfigurer;
                 this.layerController = layerController;
             }
@@ -1752,7 +1797,7 @@ namespace ProceduralMeshes {
                 PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, layerConfigurer, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, layerConfigurer, layerController);                
                 layerConfigurer.pseudocolorUI = pseudocolorUI;
             }
         }

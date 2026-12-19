@@ -27,6 +27,7 @@ namespace ProceduralMeshes {
         public List<string> pseudocolorNames;
         public List<List<Color>> availablePseudocolorSteps;
         public List<List<float>> availablePseudoColorStepPositions;
+        public List<bool> pseudocolorVisibilityToggles;
         private RectTransform panelRect;
         private RectTransform colorSetterRect; 
         public Color panelColour = new Color(0.75f, 0.75f, 0.75f, 1f);
@@ -50,7 +51,7 @@ namespace ProceduralMeshes {
         LayerConfigurerUI layerConfigurer;
         LayerControllerUI owner;
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
@@ -63,6 +64,7 @@ namespace ProceduralMeshes {
             this.pseudocolorNames = pseudocolorNames;
             this.availablePseudocolorSteps = availablePseudocolorSteps;
             this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+            this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
             this.layerConfigurer = layerConfigurer;
             this.owner = owner;
             GenerateUI();
@@ -499,7 +501,6 @@ namespace ProceduralMeshes {
                     colorArray.Count == 0 ||
                     colorArray.Count != positionArray.Count)
                 {
-                    Debug.Log("Problematic situation 1");
                     return false;
                 }
 
@@ -515,7 +516,6 @@ namespace ProceduralMeshes {
                         !TryReadFiniteFloat(colorJson["a"], out float a) ||
                         !TryReadFiniteFloat(positionArray[i], out float position))
                     {
-                        Debug.Log("Problematic situation 2");
                         return false;
                     }
 
@@ -526,7 +526,6 @@ namespace ProceduralMeshes {
                         position < 0f || position > 1f ||
                         (i > 0 && position <= loadedPositions[i - 1]))
                     {
-                        Debug.Log("Problematic situation 3");
                         return false;
                     }
 
@@ -1516,7 +1515,13 @@ namespace ProceduralMeshes {
             {
                 newColor = new Color(baseColor.r,baseColor.g,baseColor.b,realValue);   
             }
+            float oldOpacity = texturePseudocolorSteps[textureIndex][activeGradientStop].a;
             ApplyStopColor(newColor);
+            if (parameterIndex == 6 && (realValue >= 1f ||  oldOpacity >= 1f))
+            {
+                layerConfigurer.CheckForTransparencyInPseudocolor();
+                owner.textureInfoChanged = true;
+            }
             layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
             return;
         }
