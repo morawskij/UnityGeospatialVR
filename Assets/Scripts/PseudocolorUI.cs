@@ -399,6 +399,7 @@ namespace ProceduralMeshes {
 
             private void LoadPseudocolorFromFile()
             {
+                bool oldContinuous = texturePseudocolorContinuous[textureIndex];
                 string[] paths = StandaloneFileBrowser.OpenFilePanel(
                     "Load pseudocolor",
                     GetPseudocolorFolder(),
@@ -465,6 +466,11 @@ namespace ProceduralMeshes {
 
                     RefreshPseudocolorPreview();
                     SelectGradientStop(0);
+                    layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
+                    if (texturePseudocolorContinuous[textureIndex] != oldContinuous)
+                    {
+                        layerConfigurer.OnPseudocolorContinuousChanged(texturePseudocolorContinuous[textureIndex]);   
+                    }
                     owner.textureInfoChanged = true;
                 }
                 catch (Exception exception)
@@ -1010,6 +1016,7 @@ namespace ProceduralMeshes {
                 gradientStopMarkers[i].SetSelected(i == activeGradientStop);
             }
             RefreshPseudocolorPreview();
+            layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
             owner.textureInfoChanged = true;
         }
 
@@ -1030,7 +1037,7 @@ namespace ProceduralMeshes {
             gradientStopMarkers[secondIndex] = marker;
         }
 
-        private void RefreshPseudocolorPreview()
+        public void RefreshPseudocolorPreview()
         {
             int height = 16;
             int width = pseudocolorPreviewTexture.width;
@@ -1509,6 +1516,7 @@ namespace ProceduralMeshes {
                 newColor = new Color(baseColor.r,baseColor.g,baseColor.b,realValue);   
             }
             ApplyStopColor(newColor);
+            layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
             return;
         }
 
