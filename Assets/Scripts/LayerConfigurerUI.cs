@@ -54,6 +54,7 @@ namespace ProceduralMeshes {
         InputField multiBandBlueMaxValue;
         Button modifyButton;
         PseudocolorUI pseudocolorUI;
+        public Text headerName;
         private static readonly string[] displayModeNames =
         {
             "Singleband grey",
@@ -133,6 +134,11 @@ namespace ProceduralMeshes {
             CreateConfigurePanel(panel.transform);
         }
 
+        public void UpdateHeaderName(string newName)
+        {
+            headerName.text = newName;
+        }
+
         private LayoutElement CreateHeader(Transform parent)
         {
             GameObject header = CreateUIObject(
@@ -154,7 +160,7 @@ namespace ProceduralMeshes {
             headerLayout.flexibleHeight = 0f;
             headerLayout.flexibleWidth = 1f;
 
-            Text title = CreateText(
+            headerName = CreateText(
                 "Title",
                 header.transform,
                 "Configure Layer " + textureNames[textureIndex],
@@ -163,14 +169,14 @@ namespace ProceduralMeshes {
                 TextAnchor.MiddleLeft
             );
 
-            RectTransform titleRect = title.GetComponent<RectTransform>();
+            RectTransform titleRect = headerName.GetComponent<RectTransform>();
 
             titleRect.anchorMin = new Vector2(0f, 0f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.offsetMin = new Vector2(12f, 0f);
             titleRect.offsetMax = new Vector2(-52f, 0f);
 
-            headerLayout.preferredWidth = title.preferredWidth + 64f;
+            headerLayout.preferredWidth = headerName.preferredWidth + 64f;
 
             Button closeButton = CreateRoundedTextButton(
                 "ClosePanelButton",
@@ -562,8 +568,9 @@ namespace ProceduralMeshes {
                     inputMin.SetTextWithoutNotify(
                         value.ToString(CultureInfo.InvariantCulture)
                     );
+                    layerController.UpdateThumbnailImage(textureIndex);
 
-                layerController.textureInfoChanged = true;            
+                    layerController.textureInfoChanged = true;            
 
                 }
                 else
@@ -625,7 +632,8 @@ namespace ProceduralMeshes {
                         value.ToString(CultureInfo.InvariantCulture)
                     );
 
-                layerController.textureInfoChanged = true;            
+                    layerController.UpdateThumbnailImage(textureIndex);
+                    layerController.textureInfoChanged = true;            
 
                 }
                 else
@@ -711,6 +719,7 @@ namespace ProceduralMeshes {
                 multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
                 .ToString(CultureInfo.InvariantCulture);                
             }
+            layerController.UpdateThumbnailImage(textureIndex);
             layerController.textureInfoChanged = true;
         }
 
@@ -812,6 +821,7 @@ namespace ProceduralMeshes {
                 pseudocolorRampDropdown.options[i+1].image = previews[i];
 
             pseudocolorRampDropdown.RefreshShownValue();
+            layerController.UpdateThumbnailImage(textureIndex);
         }
 
         public void UpdateColorRampSprite(int pseudocolorIndex)
@@ -1093,6 +1103,7 @@ namespace ProceduralMeshes {
 
                 if (modifyButton!=null)
                     modifyButton.GetComponent<PseudocolorHandler>().texturePseudocolorIndex = selectedIndex-1;
+                layerController.UpdateThumbnailImage(textureIndex);
                 layerController.textureInfoChanged = true;                
             }
             else
@@ -1265,6 +1276,8 @@ namespace ProceduralMeshes {
                     integerValue.ToString(CultureInfo.InvariantCulture)
                 );
 
+                layerController.UpdateThumbnailImage(textureIndex);
+
                 layerController.textureInfoChanged = true;
             });
 
@@ -1291,7 +1304,8 @@ namespace ProceduralMeshes {
                         value.ToString(CultureInfo.InvariantCulture)
                     );
 
-                layerController.textureInfoChanged = true;            
+                    layerController.UpdateThumbnailImage(textureIndex);
+                    layerController.textureInfoChanged = true;            
 
                 }
                 else
@@ -1369,6 +1383,7 @@ namespace ProceduralMeshes {
                 multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
                 .ToString(CultureInfo.InvariantCulture);
             }
+            layerController.UpdateThumbnailImage(textureIndex);
             layerController.textureInfoChanged = true;
         }
 

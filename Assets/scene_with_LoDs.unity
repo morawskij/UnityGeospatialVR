@@ -608,6 +608,23 @@ MonoBehaviour:
       m_Action: Rotate X
       m_Flags: 8
     m_Flags: 0
+  screenshotAction:
+    m_Name: Screenshot
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: ff67a729-07b3-4051-8f32-7084629c817b
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 2a58f1e3-d00a-4076-894f-b8234bd4835d
+      m_Path: <Keyboard>/backslash
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Screenshot
+      m_Flags: 0
+    m_Flags: 0
   terrain: {fileID: 980812889}
 --- !u!1 &980812883
 GameObject:

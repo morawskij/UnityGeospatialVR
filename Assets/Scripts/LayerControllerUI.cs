@@ -74,6 +74,8 @@ public class LayerControllerUI : MonoBehaviour
     private GameObject restorePanelButton;
     private bool blockDraggingInProgress = false;
 
+    private List<Image> thumbnailImages = new List<Image>();
+
     public GameObject configurerCanvas;
     private LayerConfigurerUI layerConfigurer;
 
@@ -561,6 +563,7 @@ public class LayerControllerUI : MonoBehaviour
         {
             Destroy(contentRect.GetChild(i).gameObject);
         }
+        thumbnailImages = new List<Image>();
         // Iterate through display order.
         for (int displayIndex = 0;
              displayIndex < numberOfTextures;
@@ -746,7 +749,7 @@ public class LayerControllerUI : MonoBehaviour
             "Move to top"
         );
 
-        if (displayIndex >0)
+        if (displayIndex > 0)
         {
             toTopButton.interactable = true;
         }
@@ -1019,68 +1022,211 @@ public class LayerControllerUI : MonoBehaviour
 
         thumbnailImage.color = Color.white;
 
-        // Construct path to texture.
-        string fullPath = Path.Combine(
-            "Projects",
-            projectName,
-            "0",
-            $"0_0_{textureIndex}.png"
-        );
 
-        if (!File.Exists(fullPath))
+        thumbnailImage.sprite = DrawThumbnailImage(textureIndex);
+
+        thumbnailImage.preserveAspect = true;
+
+        thumbnailImages.Add(thumbnailImage);
+    }
+
+    public void UpdateThumbnailImage(int textureIndex)
         {
-            Debug.LogWarning(
-                $"Thumbnail not found: {fullPath}"
-            );
+            thumbnailImages[thumbnailImages.Count -1 -textureOrder.IndexOf(textureIndex)].sprite = DrawThumbnailImage(textureIndex);
+        }
+    private Sprite DrawThumbnailImage(int textureIndex)
+        {
 
-            thumbnailImage.color =
-                new Color(0.3f, 0.3f, 0.3f, 1f);
+            float2 valueRangeRed = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y/255f);
+            float2 valueRangeGreen = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].y].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].y].y/255f);
+            float2 valueRangeBlue = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].z].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y/255f);
+            var pixels = new Color[65536];
+            var newPixels = new Color[65536];             
+            var texture = new Texture2D(256, 256, TextureFormat.RGBA32, false);                    
+            var trueTexture = new Texture2D(256, 256, TextureFormat.RGBA32, false);  
+            if ((textureBands[textureIndex].x%3 == 0 && textureBands[textureIndex].y == textureBands[textureIndex].x +1 && textureBands[textureIndex].z == textureBands[textureIndex].y + 1) || textureDisplayModes[textureIndex] < 2)
+            {
+                string bonusString = textureBands[textureIndex].x > 2 ? $"_{(int)(textureBands[textureIndex].x/3)}" : "";  
+                string path = Path.Combine(
+                    "Projects",
+                    projectName,
+                    "0",
+                    $"0_0_{textureIndex}{bonusString}.png"
+                );
+                if (!File.Exists(path)){
+                    Debug.LogWarning(
+                        $"Thumbnail not found: {path}"
+                    );  
+                    Array.Fill(pixels, new Color(0.3f,0.3f,0.3f,1f));        
+                }
+                else {       
+                    ImageConversion.LoadImage(trueTexture, File.ReadAllBytes(path), false);
+                    Array.Fill(pixels, new Color(0f, 0f, 0f, 1f));           
+                    newPixels = trueTexture.GetPixels();   
+                    for (var j=0; j<pixels.Length; j++)
+                    {
+                        if (newPixels[j].a > 0f)
+                        {
+                            if (textureDisplayModes[textureIndex] == 0)
+                            {
+                                float Value = ApplyGainOffset(newPixels[j].r,textureOffsets[textureIndex],textureGains[textureIndex],valueRangeRed);
+                                pixels[j] = new Color(Value,Value,Value,newPixels[j].a);
+                            }
+                            else if (textureDisplayModes[textureIndex] == 1)
+                            {
+                                pixels[j] = GetPseudocolor(ApplyGainOffset(newPixels[j].r,textureOffsets[textureIndex],textureGains[textureIndex],valueRangeRed),texturePseudocolorSteps[textureIndex],texturePseudoColorStepPositions[textureIndex],texturePseudocolorContinuous[textureIndex]);                                
+                            }
+                            else
+                            {
+                                pixels[j] = ApplyGainOffsetMultiband(newPixels[j], textureOffsets[textureIndex], textureGains[textureIndex], valueRangeRed, valueRangeGreen, valueRangeBlue);
+                            }
+                        }
+                    }  
+                }               
+            }
+            else
+            {
+                string bonusStringRed = textureBands[textureIndex].x >2 ? $"_{(int)(textureBands[textureIndex].x/3)}" : "";
+                string bonusStringGreen = textureBands[textureIndex].y >2 ? $"_{(int)(textureBands[textureIndex].y/3)}" : "";
+                string bonusStringBlue = textureBands[textureIndex].z >2 ? $"_{(int)(textureBands[textureIndex].z/3)}" : "";                    
+                string pathRed = Path.Combine(
+                    "Projects",
+                    projectName,
+                    "0",
+                    $"0_0_{textureIndex}{bonusStringRed}.png"
+                );
+                string pathGreen = Path.Combine(
+                    "Projects",
+                    projectName,
+                    "0",
+                    $"0_0_{textureIndex}{bonusStringGreen}.png"
+                );
+                string pathBlue = Path.Combine(
+                    "Projects",
+                    projectName,
+                    "0",
+                    $"0_0_{textureIndex}{bonusStringBlue}.png"
+                );
+                if (!File.Exists(pathRed)){
+                    Debug.LogWarning(
+                        $"Thumbnail not found: {pathRed}"
+                    );  
+                    Array.Fill(pixels, new Color(0.3f,0.3f,0.3f,1f));        
+                }
+                else if (!File.Exists(pathGreen)){
+                    Debug.LogWarning(
+                        $"Thumbnail not found: {pathGreen}"
+                    );  
+                    Array.Fill(pixels, new Color(0.3f,0.3f,0.3f,1f));        
+                }
+                else if (!File.Exists(pathBlue)){
+                    Debug.LogWarning(
+                        $"Thumbnail not found: {pathBlue}"
+                    );  
+                    Array.Fill(pixels, new Color(0.3f,0.3f,0.3f,1f));        
+                }
+                else
+                {
+                    var paths = new List<string> {pathRed,pathGreen,pathBlue};
+                    var new_pixel_bank = new List<Color[]>();
+                    Array.Fill(pixels, new Color(0f, 0f, 0f, 1f));
+                    for (int channel = 0; channel < paths.Count; channel++)
+                    {
+                        trueTexture = new Texture2D(256, 256, TextureFormat.RGBA32, false);
+                        Color[] new_pixels = new Color[65536];
 
-            return;
+                        ImageConversion.LoadImage(trueTexture, File.ReadAllBytes(paths[channel]), false);           
+                        newPixels = trueTexture.GetPixels();  
+                        new_pixel_bank.Add(newPixels); 
+                    }  
+
+                    for (var j=0; j<pixels.Length; j++)
+                    {
+                        float newA = Mathf.Min(new_pixel_bank[0][j].a,Mathf.Min(new_pixel_bank[1][j].a,new_pixel_bank[2][j].a));
+                        if ( newA > 0f)
+                        {
+                            if (textureDisplayModes[textureIndex] == 1)
+                            {
+                                Color newSource = GetPseudocolor(ApplyGainOffset(GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureIndex].x),textureOffsets[textureIndex],textureGains[textureIndex],valueRangeRed),texturePseudocolorSteps[textureIndex],texturePseudoColorStepPositions[textureIndex],texturePseudocolorContinuous[textureIndex]);                                
+                                pixels[j] = newSource;
+                            }
+                            else
+                            {
+                                var red = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureIndex].x);
+                                var green = GetPixelColorValue(new_pixel_bank[1][j],textureBands[textureIndex].y);
+                                var blue = GetPixelColorValue(new_pixel_bank[2][j],textureBands[textureIndex].z);
+                                Color preprocessedColor = new Color(red, green, blue, newA);
+                                pixels[j] = ApplyGainOffsetMultiband(preprocessedColor, textureOffsets[textureIndex], textureGains[textureIndex], valueRangeRed, valueRangeGreen, valueRangeBlue);
+                            }
+                        }
+                    }
+                }           
+
+            }
+
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+                
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+
         }
 
-        byte[] imageBytes = File.ReadAllBytes(fullPath);
-
-        Texture2D texture = new Texture2D(
-            256,
-            256,
-            TextureFormat.RGBA32,
-            false
-        );
-
-        Texture2D trueTexture = new Texture2D(
-            256,
-            256,
-            TextureFormat.RGBA32,
-            false
-        );
-
-        var pixels = new Color[65536];
-        var newPixels = new Color[65536];
-        Array.Fill(pixels, new Color(0f, 0f, 0f, 1f));
-
-        ImageConversion.LoadImage(trueTexture, imageBytes, false);
-        newPixels = trueTexture.GetPixels(); 
-
-        for (var j=0; j<pixels.Length; j++)
+        private float GetPixelColorValue(Color color, int bandNumber)
         {
-            if (newPixels[j].a > 0f)
+            if (bandNumber%3 == 0)
             {
-                pixels[j] = newPixels[j];
+                return color.r;
+            }
+            else if (bandNumber%3 == 1)
+            {
+                return color.g;
+            }
+            else
+            {
+                return color.b;
             }
         }
 
-        texture.SetPixels(pixels);
-        texture.Apply();
+        private static Color ApplyGainOffsetMultiband(Color source, int Offset, int Gain, float2 valueRangeRed, float2 valueRangeGreen, float2 valueRangeBlue)
+        {
+            return new Color(ApplyGainOffset(source.r, Offset, Gain, valueRangeRed),ApplyGainOffset(source.g, Offset, Gain, valueRangeGreen),ApplyGainOffset(source.b, Offset, Gain, valueRangeBlue));
+        }
 
-        thumbnailImage.sprite = Sprite.Create(
-            texture,
-            new Rect(0, 0, texture.width, texture.height),
-            new Vector2(0.5f, 0.5f)
-        );
+        private static float ApplyGainOffset(float value, float Offset, float Gain, float2 valueRange)
+        {
+            return Mathf.Min(1f,Mathf.Max(0f,((value-valueRange.x)/(valueRange.y-valueRange.x)-0.5f)*Mathf.Exp(0.05f*Gain)+0.5f+Offset/255f));
+        }
+        private static Color GetPseudocolor(
+            float value,
+            List<Color> pseudocolorSteps,
+            List<float> pseudocolorStepPositions,
+            bool continuous)
+        {
+            int count = pseudocolorStepPositions.Count;
 
-        thumbnailImage.preserveAspect = true;
-    }
+            if (value < pseudocolorStepPositions[0])
+                return pseudocolorSteps[0];
+
+            if (value >= pseudocolorStepPositions[count - 1])
+                return pseudocolorSteps[count - 1];
+
+            // Find the first position greater than value.
+            int upperIndex = 1;
+            while (value >= pseudocolorStepPositions[upperIndex])
+                upperIndex++;
+
+            int lowerIndex = upperIndex - 1;
+
+            if (!continuous)
+                return pseudocolorSteps[lowerIndex];
+
+            float lowerPosition = pseudocolorStepPositions[lowerIndex];
+            float upperPosition = pseudocolorStepPositions[upperIndex];
+            float t = (value - lowerPosition) / (upperPosition - lowerPosition);
+
+            return Color.Lerp(pseudocolorSteps[lowerIndex], pseudocolorSteps[upperIndex], t);
+        }
 
     private int GetEffectiveThumbnailSize()
     {
@@ -1536,6 +1682,11 @@ public class LayerControllerUI : MonoBehaviour
                 textureNames[textureIndex] = value.Trim();
 
             label.text = textureNames[textureIndex];
+            if (layerConfigurer != null)
+            {
+                if (layerConfigurer.textureIndex == textureIndex)
+                    layerConfigurer.UpdateHeaderName("Configure Layer " + textureNames[textureIndex]);                
+            }
             label.enabled = true;
             editObject.SetActive(false);
             textureInfoChanged = true;
@@ -1616,7 +1767,7 @@ public class LayerControllerUI : MonoBehaviour
 			canvasObject.AddComponent<GraphicRaycaster>();
 
 			// Add LayerControllerUI
-			LayerConfigurerUI layerConfigurer =
+			layerConfigurer =
 				canvasObject.AddComponent<LayerConfigurerUI>();
 
 			// Initialize it with your project data

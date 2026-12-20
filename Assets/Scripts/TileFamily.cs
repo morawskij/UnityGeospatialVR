@@ -329,7 +329,7 @@ namespace ProceduralMeshes {
                                     newPixels[j*256+k] = texture.GetPixel(sourceX, sourceY);
                                 }
                             }
-                        }              
+                        }          
                     }
                     else {                  
                         Array.Fill(newPixels, Color.clear);
@@ -394,8 +394,8 @@ namespace ProceduralMeshes {
                     for (var j=0; j<pixels.Length; j++)
                     {
                         var red = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
-                        var green = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
-                        var blue = GetPixelColorValue(new_pixel_bank[0][j],textureBands[textureOrder[i]].x);
+                        var green = GetPixelColorValue(new_pixel_bank[1][j],textureBands[textureOrder[i]].y);
+                        var blue = GetPixelColorValue(new_pixel_bank[2][j],textureBands[textureOrder[i]].z);
                         newPixels[j] = new Color(red,green,blue,Mathf.Min(new_pixel_bank[0][j].a,Mathf.Min(new_pixel_bank[1][j].a+new_pixel_bank[2][j].a)));
                     }
                     UnityEngine.Object.Destroy(texture);  
@@ -403,7 +403,14 @@ namespace ProceduralMeshes {
                 for (var j=0; j<pixels.Length; j++)
                 {
                     Color source = newPixels[j];
-                    if (textureDisplayModes[textureOrder[i]]==1)
+                    if (textureDisplayModes[textureOrder[i]] == 0)
+                    {
+                        source.g = source.r;
+                        source.b = source.r;
+                        source.a *= textureOpacities[textureOrder[i]];
+                        pixels[j] = Over(source, pixels[j],textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed,valueRangeGreen,valueRangeBlue);                           
+                    }
+                    else if (textureDisplayModes[textureOrder[i]]==1)
                     {
                         Color newSource = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),texturePseudocolorSteps[textureOrder[i]],texturePseudoColorStepPositions[textureOrder[i]],texturePseudocolorContinuous[textureOrder[i]]);
                         if (source.a == 0f)

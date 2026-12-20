@@ -44,6 +44,7 @@ namespace ProceduralMeshes {
         private readonly List<GradientStopMarker> gradientStopMarkers =
             new List<GradientStopMarker>();
         private InputField htmlColorInput;
+        private InputField relativePositionInput;
         private Sprite UpTriangle;
         private Button deleteStopButton;
         private GameObject pseudocolorVisualizePanel;
@@ -788,12 +789,12 @@ namespace ProceduralMeshes {
             textLayout.preferredWidth = text.preferredWidth;
             textLayout.flexibleWidth = 0f;             
 
-            InputField positionInput = CreateInputField(
+            relativePositionInput = CreateInputField(
                 row.transform
             );
 
             LayoutElement inputLayout =
-                positionInput.gameObject.AddComponent<LayoutElement>();
+                relativePositionInput.gameObject.AddComponent<LayoutElement>();
 
             inputLayout.preferredWidth = 48f;
             inputLayout.minWidth = 48f;
@@ -803,10 +804,9 @@ namespace ProceduralMeshes {
 
             float initialValue = texturePseudoColorStepPositions[textureIndex][activeGradientStop]*100f;
 
-            positionInput.text = initialValue
-                .ToString("0.00", CultureInfo.InvariantCulture);
+            relativePositionInput.text = ((int)initialValue).ToString(CultureInfo.InvariantCulture);
 
-            positionInput.onEndEdit.AddListener(text =>
+            relativePositionInput.onEndEdit.AddListener(text =>
             {
                 if (float.TryParse(
                     text, out float value))
@@ -931,7 +931,7 @@ namespace ProceduralMeshes {
                 if (colorSliderImages[i] != null)
                     colorSliderImages[i].sprite = GetColorSliderSprite(i);
             }
-
+            relativePositionInput.SetTextWithoutNotify(((int)(100*texturePseudoColorStepPositions[textureIndex][activeGradientStop])).ToString(CultureInfo.InvariantCulture));
             SetSlidersFromColor();
         }
 
@@ -1015,8 +1015,10 @@ namespace ProceduralMeshes {
                 availablePseudoColorStepPositions[texturePseudocolorIndex][i] = positions[i];
                 gradientStopMarkers[i].SetSelected(i == activeGradientStop);
             }
+            relativePositionInput.SetTextWithoutNotify(((int)(value*100)).ToString(CultureInfo.InvariantCulture));
             RefreshPseudocolorPreview();
             layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
+            owner.UpdateThumbnailImage(textureIndex);
             owner.textureInfoChanged = true;
         }
 
@@ -1523,6 +1525,7 @@ namespace ProceduralMeshes {
                 owner.textureInfoChanged = true;
             }
             layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
+            owner.UpdateThumbnailImage(textureIndex);
             return;
         }
 
