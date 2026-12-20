@@ -869,7 +869,7 @@ namespace ProceduralMeshes {
             modifyButton = CreateIconButton(pseudocolorManager.transform, "Modify"); 
 
             modifyButton.gameObject.AddComponent<PseudocolorHandler>()
-            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, this, layerController);
+            .Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndexes[textureIndex], availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, resizeCursor, this, layerController);
                         
         }
 
@@ -1230,7 +1230,7 @@ namespace ProceduralMeshes {
                 pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, this, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, availablePseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, resizeCursor, this, layerController);                
             }
         }        
 
@@ -1830,6 +1830,7 @@ namespace ProceduralMeshes {
             List<List<Color>> availablePseudocolorSteps;
             List<List<float>> availablePseudoColorStepPositions;
             List<bool> pseudocolorVisibilityToggles;
+            Texture2D resizeCursor;
             LayerConfigurerUI layerConfigurer;
             LayerControllerUI layerController;
 
@@ -1844,6 +1845,7 @@ namespace ProceduralMeshes {
                 List<List<Color>> availablePseudocolorSteps,
                 List<List<float>> availablePseudoColorStepPositions,
                 List<bool> pseudocolorVisibilityToggles,
+                Texture2D resizeCursor,
                 LayerConfigurerUI layerConfigurer,
                 LayerControllerUI layerController)
             {
@@ -1857,6 +1859,7 @@ namespace ProceduralMeshes {
                 this.availablePseudocolorSteps = availablePseudocolorSteps;
                 this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
                 this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
+                this.resizeCursor = resizeCursor;
                 this.layerConfigurer = layerConfigurer;
                 this.layerController = layerController;
             }
@@ -1887,7 +1890,7 @@ namespace ProceduralMeshes {
                 PseudocolorUI pseudocolorUI = canvasObject.AddComponent<PseudocolorUI>();
 
                 // Initialize it with your project data
-                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, layerConfigurer, layerController);                
+                pseudocolorUI.Initialize(textureIndex, textureBandRangeValues, texturePseudocolorSteps, texturePseudoColorStepPositions, texturePseudocolorContinuous, texturePseudocolorIndex, pseudocolorNames, availablePseudocolorSteps, availablePseudoColorStepPositions, pseudocolorVisibilityToggles, resizeCursor, layerConfigurer, layerController);                
                 layerConfigurer.pseudocolorUI = pseudocolorUI;
             }
         }

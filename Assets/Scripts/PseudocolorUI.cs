@@ -51,8 +51,12 @@ namespace ProceduralMeshes {
         private Text pseudocolorNameLabel;
         LayerConfigurerUI layerConfigurer;
         LayerControllerUI owner;
+        public Texture2D resizeCursor; 
+        private const float ResizeHandleWidth = 10f;  
+        private const float InitialPanelWidth = 1500f;
+        private float minimumPanelWidth;      
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
@@ -66,6 +70,7 @@ namespace ProceduralMeshes {
             this.availablePseudocolorSteps = availablePseudocolorSteps;
             this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
             this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
+            this.resizeCursor = resizeCursor;
             this.layerConfigurer = layerConfigurer;
             this.owner = owner;
             GenerateUI();
@@ -73,10 +78,15 @@ namespace ProceduralMeshes {
 
         public void GenerateUI()
         {
+            // Remove any previously generated UI.
+            Transform oldPanel = transform.Find("PseudocolorPanel");
+
+            if (oldPanel != null)
+                Destroy(oldPanel.gameObject);
 
             // Create the main panel.
             GameObject panel = CreateUIObject(
-                "LayerConfigurePanel",
+                "PseudocolorPanel",
                 transform
             );
 
@@ -84,11 +94,44 @@ namespace ProceduralMeshes {
 
             panelRect.pivot = new Vector2(0.5f, 0.5f);
 
-            panelRect.anchorMin = new Vector2(0.15f, 0.5f);
-            panelRect.anchorMax = new Vector2(0.85f, 0.5f);
+            panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRect.anchorMax = new Vector2(0.5f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
-            panelRect.offsetMin = new Vector2(16f, 0f);
-            panelRect.offsetMax = new Vector2(-16f, 0f);
+            panelRect.anchoredPosition = Vector2.zero;
+
+            Image panelImage = panel.AddComponent<Image>();
+            panelImage.color = panelColour;
+            panelImage.raycastTarget = false;
+
+            //Horizontal layout to accomodate the resize handle
+            HorizontalLayoutGroup externalLayout =
+                panel.AddComponent<HorizontalLayoutGroup>();
+
+            externalLayout.childControlWidth = true;
+            externalLayout.childForceExpandWidth = false;
+            externalLayout.childControlHeight = true;
+
+            ContentSizeFitter outerSizeFitter =
+                panel.AddComponent<ContentSizeFitter>();
+            outerSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            outerSizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            CreateUIPanelWithoutResizeHandle(panel.transform);
+            CreateResizeHandle(panel.transform, resizeCursor);            
+        }
+
+        public void CreateUIPanelWithoutResizeHandle(Transform parent)
+        {
+
+            // Create the main panel.
+            GameObject panel = CreateUIObject(
+                "LayerConfigurePanel",
+                parent
+            );
+
+            LayoutElement contentLayout = panel.AddComponent<LayoutElement>();
+            contentLayout.flexibleWidth = 1f;
+
 
             VerticalLayoutGroup externalLayout =
                 panel.AddComponent<VerticalLayoutGroup>();
@@ -115,15 +158,50 @@ namespace ProceduralMeshes {
 
             mainPanelLayout.flexibleWidth = 1f;
 
-            VerticalLayoutGroup mainPanelGroup =
-                mainPanel.GetComponent<VerticalLayoutGroup>();
+            RectTransform mainPanelRect = mainPanel.GetComponent<RectTransform>();
 
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(mainPanelRect);
 
-            panelRect.sizeDelta = new Vector2(
-                mainPanelLayout.preferredWidth + externalLayout.padding.horizontal,
-                0f
+            float requiredContentWidth = LayoutUtility.GetPreferredWidth(mainPanelRect);
+
+            mainPanelLayout.minWidth = requiredContentWidth;
+            mainPanelLayout.preferredWidth = InitialPanelWidth;
+
+            headerLayout.minWidth = requiredContentWidth;
+            headerLayout.preferredWidth = InitialPanelWidth;
+
+            contentLayout.minWidth = requiredContentWidth;
+            contentLayout.preferredWidth = InitialPanelWidth;
+
+            minimumPanelWidth = requiredContentWidth + ResizeHandleWidth;
+            panelRect.SetSizeWithCurrentAnchors(
+                RectTransform.Axis.Horizontal,
+                InitialPanelWidth+ResizeHandleWidth
             );
+
         }
+
+        private void CreateResizeHandle(Transform parent, Texture2D resizeCursor)
+        {
+            GameObject handle = CreateUIObject("ResizeHandle", parent);
+            LayoutElement handleLayout = handle.AddComponent<LayoutElement>();
+            handleLayout.minWidth = ResizeHandleWidth;
+            handleLayout.preferredWidth = ResizeHandleWidth;
+            handleLayout.flexibleWidth = 0f;
+
+
+            RectTransform handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(1f, 0f);
+            handleRect.anchorMax = new Vector2(1f, 1f);
+            handleRect.pivot = new Vector2(0f, 0.5f);
+            handleRect.sizeDelta = new Vector2(ResizeHandleWidth, 0f);
+
+            Image hitArea = handle.AddComponent<Image>();
+            hitArea.color = new Color(1f, 1f, 1f, 0.01f);
+
+            handle.AddComponent<ResizeHandle>().Initialise(this, panelRect, resizeCursor);
+        }            
 
         private LayoutElement CreateHeader(Transform parent)
         {
@@ -133,7 +211,7 @@ namespace ProceduralMeshes {
             );
 
             header.AddComponent<PanelHeaderDragHandler>()
-                .Initialize(parent as RectTransform);            
+                .Initialize(parent.parent as RectTransform);            
 
             Image headerImage = header.AddComponent<Image>();
             headerImage.color = headerColour;
@@ -160,15 +238,24 @@ namespace ProceduralMeshes {
             titleRect.anchorMin = new Vector2(0f, 0f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.offsetMin = new Vector2(12f, 0f);
-            titleRect.offsetMax = new Vector2(-52f, 0f);
+            titleRect.offsetMax = new Vector2(-48f, 0f);
 
-            headerLayout.preferredWidth = title.preferredWidth + 64f;
+            //headerLayout.preferredWidth = title.preferredWidth + 64f;
 
             Button closeButton = CreateRoundedTextButton(
                 "ClosePanelButton",
                 header.transform,
                 "x"
             );
+
+            float closeButtonWidth =
+                closeButton.GetComponent<LayoutElement>().preferredWidth;
+
+            titleRect.offsetMax = new Vector2(-(closeButtonWidth + 24f), 0f);
+
+            headerLayout.minWidth =
+                title.preferredWidth + closeButtonWidth + 36f;
+            headerLayout.preferredWidth = headerLayout.minWidth;
 
             RectTransform closeRect = closeButton.GetComponent<RectTransform>();
             closeRect.anchorMin = new Vector2(1f, 0.5f);
@@ -247,14 +334,12 @@ namespace ProceduralMeshes {
             panelImage.color = panelColour;
 
 
-            panelRect = panel.GetComponent<RectTransform>();
+            RectTransform contentRect = panel.GetComponent<RectTransform>();
 
-            panelRect.pivot = new Vector2(0.5f, 0.5f);
-
-            panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-            panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-            panelRect.pivot = new Vector2(0.5f, 0.5f);
-            panelRect.anchoredPosition = Vector2.zero;
+            contentRect.pivot = new Vector2(0.5f, 0.5f);
+            contentRect.anchorMin = new Vector2(0.5f, 0.5f);
+            contentRect.anchorMax = new Vector2(0.5f, 0.5f);
+            contentRect.anchoredPosition = Vector2.zero;
 
             VerticalLayoutGroup externalLayout =
                 panel.AddComponent<VerticalLayoutGroup>();
@@ -2017,6 +2102,90 @@ namespace ProceduralMeshes {
                 owner.AddStop(index, position);
             }
         }
+
+        private sealed class ResizeHandle : MonoBehaviour,
+            IPointerEnterHandler, IPointerExitHandler,
+            IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            Texture2D resizeCursor;
+            private PseudocolorUI owner;
+            private RectTransform targetPanel;
+            private bool dragging;
+            private Vector2 dragStartPointer;
+            private Vector2 dragStartPanelPosition;
+            private float dragStartWidth;
+            private RectTransform parentRect;
+            public void Initialise(PseudocolorUI owner, RectTransform targetPanel, Texture2D resizeCursor)
+            {
+                this.owner = owner;
+                this.targetPanel = targetPanel;
+                this.resizeCursor = resizeCursor;
+            }
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                Cursor.SetCursor(resizeCursor, new Vector2(8f, 8f), CursorMode.Auto);
+            }
+
+            public void OnPointerExit(PointerEventData eventData)
+            {
+                if (!dragging)
+                    Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            }
+
+            public void OnBeginDrag(PointerEventData eventData)
+            {
+                parentRect = targetPanel.parent as RectTransform;
+
+                if (parentRect == null ||
+                    !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        parentRect,
+                        eventData.position,
+                        eventData.pressEventCamera,
+                        out dragStartPointer))
+                    return;
+
+                dragging = true;
+                dragStartWidth = targetPanel.rect.width;
+                dragStartPanelPosition = targetPanel.anchoredPosition;
+            }
+
+            public void OnDrag(PointerEventData eventData)
+            {
+                if (!dragging ||
+                    !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        parentRect,
+                        eventData.position,
+                        eventData.pressEventCamera,
+                        out Vector2 currentPointer))
+                    return;
+
+                float newWidth = Mathf.Max(
+                    owner.minimumPanelWidth,
+                    dragStartWidth + currentPointer.x - dragStartPointer.x
+                );
+                float widthChange = newWidth - dragStartWidth;
+
+                targetPanel.SetSizeWithCurrentAnchors(
+                    RectTransform.Axis.Horizontal,
+                    newWidth
+                );
+
+                // Keep the left edge fixed while the centered panel grows or shrinks.
+                targetPanel.anchoredPosition =
+                    dragStartPanelPosition + new Vector2(widthChange * 0.5f, 0f);
+
+                //owner.panelWidth = Mathf.RoundToInt(newWidth);
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(targetPanel);
+            }
+
+            public void OnEndDrag(PointerEventData eventData)
+            {
+                dragging = false;
+                Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            }
+        }    
 
         private sealed class NameDoubleClickHandler :
             MonoBehaviour, IPointerClickHandler
