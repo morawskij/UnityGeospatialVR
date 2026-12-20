@@ -1788,6 +1788,7 @@ public class LayerControllerUI : MonoBehaviour
                 availablePseudocolorSteps,
                 availablePseudoColorStepPositions,
                 pseudocolorVisibilityToggles,
+                resizeCursor,
                 this
 			);
 
