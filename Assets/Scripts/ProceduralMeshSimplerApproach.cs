@@ -22,6 +22,12 @@ namespace ProceduralMeshes {
 		public string projectName = "Antarctica";
 		public float VE = 1f;
 
+        public float speedFactor = 1f;
+        public float verticalShift = 0f;
+        public bool withRespectToZero = true;
+        public float maxVE = 100f;
+        public int maxZoomLevel;
+
 		public List<int> textureOrder;
 		public List<float> textureOpacities;
 		[SerializeField] ExternalElevationLoader elevationLoader;
@@ -31,6 +37,7 @@ namespace ProceduralMeshes {
 		AllTexturesMetadata texturesInfo;
 		CameraPositionBasedTiling meshTilingScheme;
 		GameObject uiController;
+		GameObject settingsUiController;
 
 		public Texture2D resizeCursor;
 		public Texture2D grabCursor;
@@ -113,8 +120,6 @@ namespace ProceduralMeshes {
 
 			// Configure Canvas
 			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-			//canvas.worldCamera = mainCamera;
-			//canvas.planeDistance = 1f;
 			canvas.sortingOrder = 10;
 
 			// Add CanvasScaler
@@ -161,6 +166,39 @@ namespace ProceduralMeshes {
 				texturePseudocolorContinuous,
 				texturePseudocolorIndexes
 			);
+
+			return canvasObject;
+		}
+
+		public GameObject CreateSettingsUI()
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Right");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 10;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			// Add LayerControllerUI
+			VerticalExaggerationUI settingsUI =
+				canvasObject.AddComponent<VerticalExaggerationUI>();
+
+			// Initialize it with your project data
+			settingsUI.Initialize(VE, speedFactor, verticalShift, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel);
 
 			return canvasObject;
 		}
@@ -404,12 +442,14 @@ namespace ProceduralMeshes {
 					maximumDescentLevel = Math.Max(maximumDescentLevel, textureLevel);
 				}
 			}
+			maxZoomLevel = maximumDescentLevel;
 			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
 			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
 			textureCenters = DetermineTextureCenters();
 			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
+			settingsUiController = CreateSettingsUI();
 		}
 
 		public struct TileID {
