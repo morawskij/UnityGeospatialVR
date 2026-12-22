@@ -21,8 +21,6 @@ namespace ProceduralMeshes {
         public int textureIndex;
         public int texturePseudocolorIndex;
         public List<List<int2>> textureBandRangeValues;
-        List<List<Color>> texturePseudocolorSteps;
-        List<List<float>> texturePseudoColorStepPositions;
         List<bool> texturePseudocolorContinuous;
         public List<string> pseudocolorNames;
         public List<List<Color>> availablePseudocolorSteps;
@@ -56,14 +54,11 @@ namespace ProceduralMeshes {
         private const float InitialPanelWidth = 1500f;
         private float minimumPanelWidth;      
 
-        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
+        public void Initialize(int textureIndex, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, int texturePseudocolorIndex, List<string> pseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerConfigurerUI layerConfigurer, LayerControllerUI owner)
         {
             this.textureIndex = textureIndex;
             this.textureBandRangeValues = textureBandRangeValues;
-            this.texturePseudocolorSteps = texturePseudocolorSteps;
-            this.texturePseudoColorStepPositions = texturePseudoColorStepPositions;
             this.texturePseudocolorContinuous = texturePseudocolorContinuous;
-            numberOfGradientStops = texturePseudocolorSteps[textureIndex].Count;
             UpTriangle = GetUpTriangleSprite();
             this.texturePseudocolorIndex = texturePseudocolorIndex;
             this.pseudocolorNames = pseudocolorNames;
@@ -73,6 +68,7 @@ namespace ProceduralMeshes {
             this.resizeCursor = resizeCursor;
             this.layerConfigurer = layerConfigurer;
             this.owner = owner;
+            numberOfGradientStops = availablePseudocolorSteps[texturePseudocolorIndex].Count;
             GenerateUI();
         }
 
@@ -446,8 +442,8 @@ namespace ProceduralMeshes {
                 // Enforce .json even if the user enters another extension.
                 path = Path.ChangeExtension(path, ".json");
 
-                List<Color> colors = texturePseudocolorSteps[textureIndex];
-                List<float> positions = texturePseudoColorStepPositions[textureIndex];
+                List<Color> colors = availablePseudocolorSteps[texturePseudocolorIndex];
+                List<float> positions = availablePseudoColorStepPositions[texturePseudocolorIndex];
 
                 var colorsJson = new JArray();
                 foreach (Color color in colors)
@@ -526,11 +522,11 @@ namespace ProceduralMeshes {
                     }
 
                     // Validate the entire file before changing the current ramp.
-                    texturePseudocolorSteps[textureIndex].Clear();
-                    texturePseudocolorSteps[textureIndex].AddRange(loadedColors);
+                    availablePseudocolorSteps[texturePseudocolorIndex].Clear();
+                    availablePseudocolorSteps[texturePseudocolorIndex].AddRange(loadedColors);
 
-                    texturePseudoColorStepPositions[textureIndex].Clear();
-                    texturePseudoColorStepPositions[textureIndex].AddRange(loadedPositions);
+                    availablePseudoColorStepPositions[texturePseudocolorIndex].Clear();
+                    availablePseudoColorStepPositions[texturePseudocolorIndex].AddRange(loadedPositions);
 
                     texturePseudocolorContinuous[textureIndex] = loadedContinuous;
                     pseudocolorNames[texturePseudocolorIndex] = loadedName;
@@ -712,8 +708,8 @@ namespace ProceduralMeshes {
                 parent
             );
 
-            List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
-            Sprite sprite = CreateRampPreview(gradient, texturePseudoColorStepPositions[textureIndex], texturePseudocolorContinuous[textureIndex]);
+            List<Gradient> gradient = CreateGradient(availablePseudocolorSteps[texturePseudocolorIndex]); 
+            Sprite sprite = CreateRampPreview(gradient, availablePseudoColorStepPositions[texturePseudocolorIndex], texturePseudocolorContinuous[textureIndex]);
 
             Image panelImage = panel.AddComponent<Image>();
             panelImage.sprite = sprite;
@@ -721,7 +717,7 @@ namespace ProceduralMeshes {
             pseudocolorPreviewImage = panelImage;
             pseudocolorPreviewTexture = sprite.texture;
 
-            for (int i = 0; i < texturePseudoColorStepPositions[textureIndex].Count; i++)
+            for (int i = 0; i < availablePseudoColorStepPositions[texturePseudocolorIndex].Count; i++)
                 CreateGradientStopMarker(panel.GetComponent<RectTransform>(), i);
 
             pseudocolorVisualizePanel = panel;
@@ -788,7 +784,7 @@ namespace ProceduralMeshes {
 
             GradientStopMarker marker = markerObject.AddComponent<GradientStopMarker>();
             marker.Initialize(this, previewRect, stopIndex, line, square, triangle);
-            marker.SetFraction(texturePseudoColorStepPositions[textureIndex][stopIndex]);
+            marker.SetFraction(availablePseudoColorStepPositions[texturePseudocolorIndex][stopIndex]);
             marker.SetSelected(stopIndex == activeGradientStop);
             gradientStopMarkers.Insert(stopIndex,marker);
         }        
@@ -886,7 +882,7 @@ namespace ProceduralMeshes {
             inputLayout.minHeight = 40f;
             inputLayout.preferredHeight = 40f;
 
-            float initialValue = texturePseudoColorStepPositions[textureIndex][activeGradientStop]*100f;
+            float initialValue = availablePseudoColorStepPositions[texturePseudocolorIndex][activeGradientStop]*100f;
 
             relativePositionInput.text = ((int)initialValue).ToString(CultureInfo.InvariantCulture);
 
@@ -916,23 +912,23 @@ namespace ProceduralMeshes {
                 {
                     if (numberOfGradientStops == 1)
                     {
-                        if (texturePseudoColorStepPositions[textureIndex][0] == 0f)
+                        if (availablePseudoColorStepPositions[texturePseudocolorIndex][0] == 0f)
                         {
                             AddStop(1,0.5f);
                         }
                         else
                         {
-                            AddStop(0,0.5f*texturePseudoColorStepPositions[textureIndex][0]);
+                            AddStop(0,0.5f*availablePseudoColorStepPositions[texturePseudocolorIndex][0]);
                         }
                     }
                     else
                     {
-                        AddStop(activeGradientStop,0.5f*(texturePseudoColorStepPositions[textureIndex][numberOfGradientStops-2]+texturePseudoColorStepPositions[textureIndex][numberOfGradientStops-1]));
+                        AddStop(activeGradientStop,0.5f*(availablePseudoColorStepPositions[texturePseudocolorIndex][numberOfGradientStops-2]+availablePseudoColorStepPositions[texturePseudocolorIndex][numberOfGradientStops-1]));
                     }
                 }
                 else
                 {
-                        AddStop(activeGradientStop+1,0.5f*(texturePseudoColorStepPositions[textureIndex][activeGradientStop]+texturePseudoColorStepPositions[textureIndex][activeGradientStop+1]));                    
+                        AddStop(activeGradientStop+1,0.5f*(availablePseudoColorStepPositions[texturePseudocolorIndex][activeGradientStop]+availablePseudoColorStepPositions[texturePseudocolorIndex][activeGradientStop+1]));                    
                 }
             });        
 
@@ -949,8 +945,6 @@ namespace ProceduralMeshes {
 
         private void DeleteCurrentStop()
         {
-            texturePseudocolorSteps[textureIndex].RemoveAt(activeGradientStop);
-            texturePseudoColorStepPositions[textureIndex].RemoveAt(activeGradientStop);
             availablePseudocolorSteps[texturePseudocolorIndex].RemoveAt(activeGradientStop);
             availablePseudoColorStepPositions[texturePseudocolorIndex].RemoveAt(activeGradientStop);
             GradientStopMarker marker = gradientStopMarkers[activeGradientStop];
@@ -973,14 +967,12 @@ namespace ProceduralMeshes {
 
         private void AddStop(int Index, float position)
         {
-            float lowerPosition = Index > 0 ? texturePseudoColorStepPositions[textureIndex][Index-1] : texturePseudoColorStepPositions[textureIndex][Index];
-            float upperPosition = Index < numberOfGradientStops ? texturePseudoColorStepPositions[textureIndex][Index] : texturePseudoColorStepPositions[textureIndex][Index-1];
-            Color lowerColor = Index > 0 ? texturePseudocolorSteps[textureIndex][Index-1] : texturePseudocolorSteps[textureIndex][Index];
-            Color upperColor = Index < numberOfGradientStops ? texturePseudocolorSteps[textureIndex][Index] : texturePseudocolorSteps[textureIndex][Index-1];
+            float lowerPosition = Index > 0 ? availablePseudoColorStepPositions[texturePseudocolorIndex][Index-1] : availablePseudoColorStepPositions[texturePseudocolorIndex][Index];
+            float upperPosition = Index < numberOfGradientStops ? availablePseudoColorStepPositions[texturePseudocolorIndex][Index] : availablePseudoColorStepPositions[texturePseudocolorIndex][Index-1];
+            Color lowerColor = Index > 0 ? availablePseudocolorSteps[texturePseudocolorIndex][Index-1] : availablePseudocolorSteps[texturePseudocolorIndex][Index];
+            Color upperColor = Index < numberOfGradientStops ? availablePseudocolorSteps[texturePseudocolorIndex][Index] : availablePseudocolorSteps[texturePseudocolorIndex][Index-1];
             float t = (position - lowerPosition) / (upperPosition - lowerPosition);
             Color color = Color.Lerp(lowerColor,upperColor,t);
-            texturePseudocolorSteps[textureIndex].Insert(Index,color);
-            texturePseudoColorStepPositions[textureIndex].Insert(Index,position);
             availablePseudocolorSteps[texturePseudocolorIndex].Insert(Index,color);
             availablePseudoColorStepPositions[texturePseudocolorIndex].Insert(Index,position);
             CreateGradientStopMarker(pseudocolorVisualizePanel.GetComponent<RectTransform>(),Index);
@@ -1002,7 +994,7 @@ namespace ProceduralMeshes {
         private void SelectGradientStop(int stopIndex)
         {
             if (stopIndex < 0 ||
-                stopIndex >= texturePseudoColorStepPositions[textureIndex].Count)
+                stopIndex >= availablePseudoColorStepPositions[texturePseudocolorIndex].Count)
                 return;
 
             activeGradientStop = stopIndex;
@@ -1015,13 +1007,13 @@ namespace ProceduralMeshes {
                 if (colorSliderImages[i] != null)
                     colorSliderImages[i].sprite = GetColorSliderSprite(i);
             }
-            relativePositionInput.SetTextWithoutNotify(((int)(100*texturePseudoColorStepPositions[textureIndex][activeGradientStop])).ToString(CultureInfo.InvariantCulture));
+            relativePositionInput.SetTextWithoutNotify(((int)(100*availablePseudoColorStepPositions[texturePseudocolorIndex][activeGradientStop])).ToString(CultureInfo.InvariantCulture));
             SetSlidersFromColor();
         }
 
         private void SetSlidersFromColor()
         {
-            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color baseColor = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
 
             int intHue = (int)(hue*360f);
@@ -1057,16 +1049,16 @@ namespace ProceduralMeshes {
         private void UpdateStopPosition(float value)
         {
 
-            List<float> positions = texturePseudoColorStepPositions[textureIndex];
-            List<Color> colors = texturePseudocolorSteps[textureIndex];
+            List<float> positions = availablePseudoColorStepPositions[texturePseudocolorIndex];
+            List<Color> colors = availablePseudocolorSteps[texturePseudocolorIndex];
 
             int movingIndex = activeGradientStop;
 
             if (movingIndex > 0)
             {
-                if (value < texturePseudoColorStepPositions[textureIndex][activeGradientStop - 1])
+                if (value < availablePseudoColorStepPositions[texturePseudocolorIndex][activeGradientStop - 1])
                 {
-                    while (value < texturePseudoColorStepPositions[textureIndex][movingIndex - 1])
+                    while (value < availablePseudoColorStepPositions[texturePseudocolorIndex][movingIndex - 1])
                     {
                         SwapGradientStops(movingIndex-1, movingIndex);
                         movingIndex--;
@@ -1079,9 +1071,9 @@ namespace ProceduralMeshes {
             }
             if (movingIndex < numberOfGradientStops - 1)
             {
-                if (value > texturePseudoColorStepPositions[textureIndex][movingIndex + 1])
+                if (value > availablePseudoColorStepPositions[texturePseudocolorIndex][movingIndex + 1])
                 {
-                    while (value > texturePseudoColorStepPositions[textureIndex][movingIndex + 1])
+                    while (value > availablePseudoColorStepPositions[texturePseudocolorIndex][movingIndex + 1])
                     {
                         SwapGradientStops(movingIndex, movingIndex + 1);
                         movingIndex++;
@@ -1113,12 +1105,12 @@ namespace ProceduralMeshes {
 
         private void SwapGradientStops(int firstIndex, int secondIndex)
         {
-            List<float> positions = texturePseudoColorStepPositions[textureIndex];
+            List<float> positions = availablePseudoColorStepPositions[texturePseudocolorIndex];
             float position = positions[firstIndex];
             positions[firstIndex] = positions[secondIndex];
             positions[secondIndex] = position;
 
-            List<Color> colors = texturePseudocolorSteps[textureIndex];
+            List<Color> colors = availablePseudocolorSteps[texturePseudocolorIndex];
             Color color = colors[firstIndex];
             colors[firstIndex] = colors[secondIndex];
             colors[secondIndex] = color;
@@ -1132,8 +1124,8 @@ namespace ProceduralMeshes {
         {
             int height = 16;
             int width = pseudocolorPreviewTexture.width;
-            List<Gradient> gradient = CreateGradient(texturePseudocolorSteps[textureIndex]); 
-            Color[] newPixels = CreateRampPreviewAsPixels(gradient, texturePseudoColorStepPositions[textureIndex], texturePseudocolorContinuous[textureIndex], width, height);
+            List<Gradient> gradient = CreateGradient(availablePseudocolorSteps[texturePseudocolorIndex]); 
+            Color[] newPixels = CreateRampPreviewAsPixels(gradient, availablePseudoColorStepPositions[texturePseudocolorIndex], texturePseudocolorContinuous[textureIndex], width, height);
 
 
             pseudocolorPreviewTexture.SetPixels(newPixels);
@@ -1166,7 +1158,7 @@ namespace ProceduralMeshes {
             externalLayout.childForceExpandWidth = true;
 
             CreateStopPositionControl(colorSetter.transform);
-            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color baseColor = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);            
             CreateSliderAndInputField(colorSetter.transform, 0, 360, (int)(360f*hue), 0, "H");
             CreateSliderAndInputField(colorSetter.transform, 0, 100, (int)(100f*saturation), 1, "S");
@@ -1253,7 +1245,7 @@ namespace ProceduralMeshes {
                 {
                     if (text.Length == 7)
                     {
-                        parsedColor.a = texturePseudocolorSteps[textureIndex][activeGradientStop].a;
+                        parsedColor.a = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop].a;
                     }
                     ApplyStopColor(parsedColor);
                 }
@@ -1284,7 +1276,7 @@ namespace ProceduralMeshes {
 
         private string FormatCurrentStopColor()
         {
-            Color color = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color color = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             return "#" + ColorUtility.ToHtmlStringRGBA(color);
         }
 
@@ -1571,7 +1563,7 @@ namespace ProceduralMeshes {
         {
             
             float realValue = (float)newParameterValue/colorSliders[parameterIndex].maxValue;
-            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color baseColor = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             Color newColor = default;
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
 
@@ -1606,7 +1598,7 @@ namespace ProceduralMeshes {
             {
                 newColor = new Color(baseColor.r,baseColor.g,baseColor.b,realValue);   
             }
-            float oldOpacity = texturePseudocolorSteps[textureIndex][activeGradientStop].a;
+            float oldOpacity = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop].a;
             ApplyStopColor(newColor);
             if (parameterIndex == 6 && (realValue >= 1f ||  oldOpacity >= 1f))
             {
@@ -1620,7 +1612,6 @@ namespace ProceduralMeshes {
 
         private void ApplyStopColor(Color color)
         {
-            texturePseudocolorSteps[textureIndex][activeGradientStop] = color;
             availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop] = color;
 
             RefreshPseudocolorPreview();
@@ -1638,7 +1629,7 @@ namespace ProceduralMeshes {
 
         private void RevertStopColorInput(int parameterIndex)
         {
-            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color baseColor = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
             int integerValue = 0;
             if (parameterIndex == 0)
@@ -1675,7 +1666,7 @@ namespace ProceduralMeshes {
 
         private Sprite GetColorSliderSprite(int parameterIndex)
         {
-            Color baseColor = texturePseudocolorSteps[textureIndex][activeGradientStop];
+            Color baseColor = availablePseudocolorSteps[texturePseudocolorIndex][activeGradientStop];
             List<Color> stops = new List<Color>();
             List<float> stopPositions = new List<float>();
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
@@ -2086,7 +2077,7 @@ namespace ProceduralMeshes {
                 float position = Mathf.InverseLerp(rect.xMin, rect.xMax, localPosition.x);
 
                 List<float> positions =
-                    owner.texturePseudoColorStepPositions[owner.textureIndex];
+                    owner.availablePseudoColorStepPositions[owner.texturePseudocolorIndex];
 
                 int index = 0;
                 while (positions[index] < position)

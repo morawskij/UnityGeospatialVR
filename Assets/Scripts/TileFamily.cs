@@ -27,8 +27,9 @@ namespace ProceduralMeshes {
         List<int> textureGains;
         List<int> textureDisplayModes;
         List<List<int2>> textureBandRangeValues;
-		List<List<Color>> texturePseudocolorSteps;
-		List<List<float>> texturePseudoColorStepPositions;
+		List<List<Color>> availablePseudocolorSteps;
+		List<List<float>> availablePseudoColorStepPositions;
+        List<int> texturePseudocolorIndexes;
 		List<bool> texturePseudocolorContinuous;
         string projectName;
         ExternalElevationLoader elevationLoader;
@@ -42,7 +43,7 @@ namespace ProceduralMeshes {
 		float zScaleFactor;
         float verticalScaleFactor;
         float overallScaleFactor;
-        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<int> textureDisplayModes, List<List<Color>> texturePseudocolorSteps, List<List<float>> texturePseudocolorStepPositions, List<bool> texturePseudocolorContinuous)
+        public TileFamily(int deepestLevel, int numberOfLevels, List<int4> tileRanges, int oldDeepestLevel, int oldNumberOfLevels, List<int4> oldTileRanges, float midH, float hRange, float overallScaleFactor, float zScaleFactor, string projectName, ExternalElevationLoader elevationLoader, float verticalScaleFactor, int numberOfTextures, List<int> textureOrder, List<float> textureOpacities, int pyramidLevels, List<int> texturePyramidLevels, List<bool> textureVisibilityToggles, List<int3> textureBands, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<int> textureDisplayModes, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudocolorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes)
         {
             this.deepestLevel = deepestLevel;
             this.numberOfLevels = numberOfLevels;
@@ -70,9 +71,10 @@ namespace ProceduralMeshes {
             this.textureGains = textureGains;
             this.textureBandRangeValues = textureBandRangeValues;
             this.textureDisplayModes = textureDisplayModes;
-            this.texturePseudocolorSteps = texturePseudocolorSteps;
-            this.texturePseudoColorStepPositions = texturePseudocolorStepPositions;
+            this.availablePseudocolorSteps = availablePseudocolorSteps;
+            this.availablePseudoColorStepPositions = availablePseudocolorStepPositions;
             this.texturePseudocolorContinuous = texturePseudocolorContinuous;
+            this.texturePseudocolorIndexes = texturePseudocolorIndexes;
         }
 
         public void ChangeTextures(List<int> textureOrder, List<float> textureOpacities, List<bool> textureVisibilityToggles)
@@ -412,7 +414,7 @@ namespace ProceduralMeshes {
                     }
                     else if (textureDisplayModes[textureOrder[i]]==1)
                     {
-                        Color newSource = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),texturePseudocolorSteps[textureOrder[i]],texturePseudoColorStepPositions[textureOrder[i]],texturePseudocolorContinuous[textureOrder[i]]);
+                        Color newSource = GetPseudocolor(ApplyGainOffset(source.r,textureOffsets[textureOrder[i]],textureGains[textureOrder[i]],valueRangeRed),availablePseudocolorSteps[texturePseudocolorIndexes[textureOrder[i]]],availablePseudoColorStepPositions[texturePseudocolorIndexes[textureOrder[i]]],texturePseudocolorContinuous[textureOrder[i]]);
                         if (source.a == 0f)
                         {
                             newSource.a = 0f;
