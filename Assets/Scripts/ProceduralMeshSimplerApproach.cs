@@ -203,25 +203,15 @@ namespace ProceduralMeshes {
 			return canvasObject;
 		}
 
-		void OnValidate () {
-			if (VE != validatedVE) {
+		void Update () {
+			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportVEChanged())
+			{
+				VE = settingsUiController.GetComponent<VerticalExaggerationUI>().GetVEValue();
 				foreach (TileID key in tileObjects.Keys)
 				{
 					tileObjects[key].transform.localScale = new Vector3(1f, VE, 1f);
-				}
-				validatedVE = VE;
-				return;
-			} 
-			if (projectName != oldProjectName)
-			{
-				LoadProjectMetadata();
-				oldProjectName = projectName;
-				return;
+				}				
 			}
-			regenerationRequested = true;
-		}
-
-		void Update () {
 			if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
 			{
 				if (uiController.GetComponent<LayerControllerUI>().ReportTextureToggleChanged())
