@@ -1627,6 +1627,8 @@ namespace ProceduralMeshes {
                 if (colorSliderImages[i] != null)
                     colorSliderImages[i].sprite = GetColorSliderSprite(i);
             }
+            layerConfigurer.UpdateColorRampSprite(texturePseudocolorIndex);
+            owner.UpdateThumbnailImage(textureIndex);
             owner.textureInfoChanged = true;
         }
 
