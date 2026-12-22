@@ -20,7 +20,9 @@ namespace ProceduralMeshes {
         public int maxZoomLevel;
         public int maximumDescentLevel;
         public int titleHeight = 60;
-        public bool VEChanged;
+        public bool VEChanged = false;
+        public bool SpeedChanged = true;
+        public bool MaxZoomLevelChanged = false;
         public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
         public Color headerColour = new Color(0.28f, 0.28f, 0.28f, 1f);
         public Color textColour = Color.white;
@@ -28,6 +30,9 @@ namespace ProceduralMeshes {
         private RectTransform contentRect;
         private RectTransform panelRect;
         private Slider VESlider;
+        private InputField maxZoomLevelInput;
+        private Button increaseMaxZoomButton;
+        private Button decreaseMaxZoomButton;
 
         public void Initialize (float VE, float speedFactor, float verticalShift, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel)
         {
@@ -37,7 +42,7 @@ namespace ProceduralMeshes {
             this.withRespectToZero = withRespectToZero;
             this.maxVE = maxVE;
             this.maxZoomLevel = maxZoomLevel;
-            this.maximumDescentLevel = maximumDescentLevel;
+            this.maximumDescentLevel = maximumDescentLevel-1;
             GenerateUI();
         }
 
@@ -59,6 +64,45 @@ namespace ProceduralMeshes {
         {
             return VE;
         }
+
+        public bool ReportSpeedFactorChanged()
+        {
+            if (SpeedChanged)
+            {
+                SpeedChanged = false;
+                return true;            
+            }
+            else
+            {
+                return false;
+            }
+
+        }
+
+        public float GetSpeedFactorValue()
+        {
+            return speedFactor;
+        }
+
+        public bool ReportMaxZoomLevelChanged()
+        {
+            if (MaxZoomLevelChanged)
+            {
+                MaxZoomLevelChanged = false;
+                return true;            
+            }
+            else
+            {
+                return false;
+            }
+
+        }
+
+        public int GetMaxZoomLevelValue()
+        {
+            return maxZoomLevel;
+        }
+
         private void GenerateUI()
         {
             GameObject panel = CreateUIObject("ActualVESettingsUI", transform);
@@ -286,6 +330,254 @@ namespace ProceduralMeshes {
             VEtext.horizontalOverflow = HorizontalWrapMode.Wrap;
             VESlider = CreateSliderAndInputField(settingsPanel.transform, 0f, maxVE, VE, true);
             CreateMaxVERedifine(settingsPanel.transform);
+            Toggle withRespectToZeroToggle = CreateToggleRow(settingsPanel.transform,"Scale with respect to current view center");
+            withRespectToZeroToggle.SetIsOnWithoutNotify(
+                !withRespectToZero
+            );
+
+            withRespectToZeroToggle.onValueChanged.AddListener(value =>
+            {
+                withRespectToZero = !value;
+            });
+            Text SpeedFactortext = CreateText("SpeedFactorLabel", settingsPanel.transform, "Camera speed adjustment", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+            Slider CameraSpeedFactorSlider = CreateSliderAndInputField(settingsPanel.transform, -1f, 1f, Mathf.Log10(speedFactor), false);            
+            CreateMaxZoomLevelControlArea(settingsPanel.transform);
+        }
+
+        private void CreateMaxZoomLevelControlArea(Transform parent)
+        {
+            GameObject row = CreateUIObject("MaxZoomRow", parent);
+
+            LayoutElement rowLayout = row.AddComponent<LayoutElement>();
+            rowLayout.preferredHeight = 40f;
+
+            HorizontalLayoutGroup rowGroup = row.AddComponent<HorizontalLayoutGroup>();
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;
+
+            Text label = CreateText(
+                "MaxZoomLabel",
+                row.transform,
+                "Set maximum zoom level",
+                18,
+                FontStyle.Normal,
+                TextAnchor.MiddleLeft
+            );
+
+            maxZoomLevelInput = CreateInputField(row.transform);
+            maxZoomLevelInput.contentType = InputField.ContentType.IntegerNumber;
+            maxZoomLevelInput.characterLimit = 0;
+
+            LayoutElement inputLayout =
+                maxZoomLevelInput.gameObject.AddComponent<LayoutElement>();
+            inputLayout.minWidth = 60f;
+            inputLayout.preferredWidth = 60f;
+            inputLayout.minHeight = 40f;
+            inputLayout.preferredHeight = 40f;
+            inputLayout.flexibleWidth = 0f;
+
+            GameObject buttons = CreateUIObject("MaxZoomStepButtons", row.transform);
+
+            LayoutElement buttonsLayout = buttons.AddComponent<LayoutElement>();
+            buttonsLayout.minWidth = 24f;
+            buttonsLayout.preferredWidth = 24f;
+            buttonsLayout.minHeight = 40f;
+            buttonsLayout.preferredHeight = 40f;
+
+            VerticalLayoutGroup buttonsLayoutGroup =
+                buttons.AddComponent<VerticalLayoutGroup>();
+            buttonsLayoutGroup.spacing = 2f;
+            buttonsLayoutGroup.childAlignment = TextAnchor.MiddleCenter;
+            buttonsLayoutGroup.childControlWidth = true;
+            buttonsLayoutGroup.childControlHeight = true;
+            buttonsLayoutGroup.childForceExpandWidth = true;
+            buttonsLayoutGroup.childForceExpandHeight = false;
+
+            increaseMaxZoomButton = CreateMaxZoomStepButton(buttons.transform, "▲");
+            decreaseMaxZoomButton = CreateMaxZoomStepButton(buttons.transform, "▼");
+
+            maxZoomLevel = Mathf.Clamp(maxZoomLevel, 0, maximumDescentLevel);
+            maxZoomLevelInput.text = maxZoomLevel.ToString(CultureInfo.InvariantCulture);
+
+            maxZoomLevelInput.onEndEdit.AddListener(text =>
+            {
+                if (int.TryParse(
+                    text,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out int value))
+                {
+                    SetMaxZoomLevel(value);
+                }
+                else
+                {
+                    maxZoomLevelInput.SetTextWithoutNotify(
+                        maxZoomLevel.ToString(CultureInfo.InvariantCulture)
+                    );
+                }
+            });
+
+            increaseMaxZoomButton.onClick.AddListener(() =>
+                SetMaxZoomLevel(maxZoomLevel + 1));
+            decreaseMaxZoomButton.onClick.AddListener(() =>
+                SetMaxZoomLevel(maxZoomLevel - 1));
+
+            RefreshMaxZoomButtons();
+        }
+
+        private Button CreateMaxZoomStepButton(Transform parent, string arrow)
+        {
+            GameObject buttonObject = CreateUIObject("StepButton", parent);
+
+            Image background = buttonObject.AddComponent<Image>();
+            background.color = new Color(0.4f, 0.4f, 0.4f, 1f);
+
+            Button button = buttonObject.AddComponent<Button>();
+            button.targetGraphic = background;
+
+            LayoutElement layout = buttonObject.AddComponent<LayoutElement>();
+            layout.minWidth = 24f;
+            layout.preferredWidth = 24f;
+            layout.minHeight = 19f;
+            layout.preferredHeight = 19f;
+
+            Text arrowText = CreateText(
+                "Arrow",
+                buttonObject.transform,
+                arrow,
+                12,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            arrowText.raycastTarget = false;
+
+            RectTransform arrowRect = arrowText.GetComponent<RectTransform>();
+            arrowRect.anchorMin = Vector2.zero;
+            arrowRect.anchorMax = Vector2.one;
+            arrowRect.offsetMin = Vector2.zero;
+            arrowRect.offsetMax = Vector2.zero;
+
+            return button;
+        }
+
+        private void SetMaxZoomLevel(int value)
+        {
+            int newValue = Mathf.Clamp(value, 0, Mathf.Max(0, maximumDescentLevel));
+
+            if (newValue != maxZoomLevel)
+            {
+                maxZoomLevel = newValue;
+                MaxZoomLevelChanged = true;
+            }
+
+            maxZoomLevelInput.SetTextWithoutNotify(
+                maxZoomLevel.ToString(CultureInfo.InvariantCulture)
+            );
+
+            RefreshMaxZoomButtons();
+        }
+
+        private void RefreshMaxZoomButtons()
+        {
+            SetMaxZoomButtonState(
+                increaseMaxZoomButton,
+                maxZoomLevel < maximumDescentLevel
+            );
+            SetMaxZoomButtonState(
+                decreaseMaxZoomButton,
+                maxZoomLevel > 0
+            );
+        }
+
+        private void SetMaxZoomButtonState(Button button, bool active)
+        {
+            button.interactable = active;
+
+            Color color = active
+                ? Color.white
+                : new Color(1f, 1f, 1f, 0.35f);
+
+            button.GetComponent<Image>().color = color;
+            button.GetComponentInChildren<Text>().color = color;
+        }
+
+        private Toggle CreateToggleRow(Transform parent, string label)
+        {
+            GameObject toggleRow = CreateUIObject("ToggleRow", parent);
+
+            LayoutElement rowLayout =
+                toggleRow.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                toggleRow.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;     
+
+            return CreateToggle(toggleRow.transform, label);
+
+        }       
+
+        private Toggle CreateToggle(Transform parent, string label)
+        {
+            GameObject toggleObject = CreateUIObject("WithRespectToZeroToggle", parent);
+            RectTransform toggleRect = toggleObject.GetComponent<RectTransform>();
+            toggleRect.sizeDelta = new Vector2(24f, 24f);
+
+            LayoutElement toggleLayout = toggleObject.AddComponent<LayoutElement>();
+            toggleLayout.minWidth = 24f;
+            toggleLayout.preferredWidth = 24f;
+            toggleLayout.minHeight = 24f;
+            toggleLayout.preferredHeight = 24f;
+
+            Image background = toggleObject.AddComponent<Image>();
+            background.color = Color.white;
+
+            Toggle toggle = toggleObject.AddComponent<Toggle>();
+            toggle.targetGraphic = background;
+
+            GameObject checkmarkObject =
+                CreateUIObject("Checkmark", toggleObject.transform);
+
+            RectTransform checkmarkRect =
+                checkmarkObject.GetComponent<RectTransform>();
+            checkmarkRect.anchorMin = new Vector2(0.5f, 0.5f);
+            checkmarkRect.anchorMax = new Vector2(0.5f, 0.5f);
+            checkmarkRect.sizeDelta = new Vector2(14f, 14f);
+
+            Image checkmark = checkmarkObject.AddComponent<Image>();
+            checkmark.color = Color.black;
+            toggle.graphic = checkmark;
+
+            Text labelText = CreateText(
+                "Label",
+                parent,
+                label,
+                18,
+                FontStyle.Normal,
+                TextAnchor.MiddleLeft
+            );
+
+            LayoutElement labelLayout = labelText.gameObject.AddComponent<LayoutElement>();
+            labelLayout.minWidth = labelText.preferredWidth;
+            labelLayout.preferredWidth = labelText.preferredWidth;
+            labelLayout.minHeight = 24f;
+            labelLayout.preferredHeight = 24f;
+
+            return toggle;
         }
 
         private Slider CreateSliderAndInputField(Transform parent, float minimumValue, float maximumValue, float initialValue, bool refersToVE)
@@ -345,7 +637,9 @@ namespace ProceduralMeshes {
             inputLayout.minHeight = 40f;
             inputLayout.preferredHeight = 40f;
 
-            input.text = initialValue
+            float initialTextValue = refersToVE ? initialValue : Mathf.Pow(10f,initialValue);
+
+            input.text = initialTextValue
                 .ToString("0.00", CultureInfo.InvariantCulture);
 
             slider.onValueChanged.AddListener(value =>
@@ -358,7 +652,8 @@ namespace ProceduralMeshes {
                 }
                 else
                 {
-                    speedFactor = relevantValue;                    
+                    speedFactor = relevantValue;    
+                    SpeedChanged = true;                
                 }
 
                 input.SetTextWithoutNotify(
@@ -375,7 +670,7 @@ namespace ProceduralMeshes {
                 CultureInfo.InvariantCulture,
                 out float value))
                 {
-                    value = Mathf.Clamp(value, minimumValue, refersToVE ? maxVE : maximumValue);
+                    value = Mathf.Clamp(value, refersToVE ? minimumValue : Mathf.Pow(10,minimumValue), refersToVE ? maxVE : Mathf.Pow(10,maximumValue));
                     if (refersToVE)
                     {
                         VE = value;
@@ -385,6 +680,7 @@ namespace ProceduralMeshes {
                     else
                     {
                         speedFactor = value;
+                        SpeedChanged = true;  
                         slider.SetValueWithoutNotify(Mathf.Log10(value));
                     }
 

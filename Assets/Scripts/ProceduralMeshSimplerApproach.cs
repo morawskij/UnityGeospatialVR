@@ -212,6 +212,16 @@ namespace ProceduralMeshes {
 					tileObjects[key].transform.localScale = new Vector3(1f, VE, 1f);
 				}				
 			}
+			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportSpeedFactorChanged())
+			{
+				speedFactor = settingsUiController.GetComponent<VerticalExaggerationUI>().GetSpeedFactorValue();
+				mainCamera.GetComponent<SimpleMovement>().UpdateSpeedFactor(speedFactor);
+			}
+			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportMaxZoomLevelChanged())
+			{
+				maxZoomLevel = settingsUiController.GetComponent<VerticalExaggerationUI>().GetMaxZoomLevelValue();
+				regenerationRequested = true;
+			}
 			if (uiController.GetComponent<LayerControllerUI>().ReportTextureInfoChanged())
 			{
 				if (uiController.GetComponent<LayerControllerUI>().ReportTextureToggleChanged())
@@ -263,6 +273,7 @@ namespace ProceduralMeshes {
 		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
 			List<int4> levelRangesToBePassed = DetermineLevelRanges();
+			//maximumDescentLevel = maxZoomLevel;
 			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRangesToBePassed);
 			meshTilingScheme.DetermineTileRanges();
 			numberOfLevels = meshTilingScheme.numberOfLevels;
@@ -432,7 +443,7 @@ namespace ProceduralMeshes {
 					maximumDescentLevel = Math.Max(maximumDescentLevel, textureLevel);
 				}
 			}
-			maxZoomLevel = maximumDescentLevel;
+			maxZoomLevel = maximumDescentLevel-1;
 			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);

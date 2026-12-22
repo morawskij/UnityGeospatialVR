@@ -412,7 +412,8 @@ namespace ProceduralMeshes {
                 labelRect.offsetMin = new Vector2(textLeft, 0.5f);
                 labelRect.offsetMax = new Vector2(-8f, 0.5f);
 
-                dropdown.itemText.enableWordWrapping = false;
+                //dropdown.itemText.enableWordWrapping = false;
+                dropdown.itemText.textWrappingMode = TextWrappingModes.NoWrap;
                 dropdown.itemText.overflowMode = useImages  ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
             }
 

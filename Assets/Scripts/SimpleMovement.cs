@@ -14,6 +14,7 @@ namespace ProceduralMeshes {
 
         public float moveSensibility = 0.04f;
         public float rotationSensibility = 0.1f;
+        public float speedFactor;
         public InputAction moveAction;
         public InputAction rotateYAction;
         public InputAction rotateXAction;
@@ -71,7 +72,7 @@ namespace ProceduralMeshes {
                 }
             }
             moveInput = moveAction.ReadValue<Vector3>();
-            transform.Translate(moveInput * (moveSensibility/Mathf.Pow(2,terrain.deepestLevel)), Space.Self);
+            transform.Translate(moveInput * (moveSensibility*speedFactor/Mathf.Pow(2,terrain.deepestLevel)), Space.Self);
             rotateX = rotateXAction.ReadValue<float>();
             rotateY = rotateYAction.ReadValue<float>();
 
@@ -85,6 +86,11 @@ namespace ProceduralMeshes {
                 TakeScreenshot();
             }
 
+        }
+
+        public void UpdateSpeedFactor(float newSpeedFactor)
+        {
+            speedFactor = newSpeedFactor;
         }
 
         private void TakeScreenshot()
