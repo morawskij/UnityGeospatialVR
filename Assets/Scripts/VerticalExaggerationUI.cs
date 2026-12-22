@@ -317,8 +317,8 @@ namespace ProceduralMeshes {
             VerticalLayoutGroup contentLayout =
                 settingsPanel.AddComponent<VerticalLayoutGroup>();
 
-            contentLayout.spacing = 3f;
-            contentLayout.padding = new RectOffset(10, 10, 10, 10);
+            contentLayout.spacing = 9f;
+            contentLayout.padding = new RectOffset(15, 15, 15, 15);
 
             contentLayout.childAlignment = TextAnchor.UpperCenter;
             contentLayout.childControlWidth = true;
@@ -499,11 +499,11 @@ namespace ProceduralMeshes {
             button.interactable = active;
 
             Color color = active
-                ? Color.white
-                : new Color(1f, 1f, 1f, 0.35f);
+                ? new Color(0.6f, 0.6f, 0.6f, 1f)
+                : new Color(0.6f, 0.6f, 0.6f, 0.5f);
 
             button.GetComponent<Image>().color = color;
-            button.GetComponentInChildren<Text>().color = color;
+            button.GetComponentInChildren<Text>().color = Color.black;
         }
 
         private Toggle CreateToggleRow(Transform parent, string label)
@@ -728,7 +728,13 @@ namespace ProceduralMeshes {
             rowGroup.childForceExpandWidth = false;
             rowGroup.childForceExpandHeight = false;    
 
-            Text text = CreateText("MaxVEText", row.transform, "Set maximum VE value:", 22, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Text text = CreateText("MaxVEText", row.transform, "Set maximum VE value:", 22, FontStyle.Bold, TextAnchor.MiddleLeft);
+            
+            LayoutElement textLayout =
+                text.gameObject.AddComponent<LayoutElement>();
+
+            textLayout.flexibleWidth = 1f;
+
             InputField inputField = CreateInputField(row.transform);
             
             inputField.contentType = InputField.ContentType.DecimalNumber;

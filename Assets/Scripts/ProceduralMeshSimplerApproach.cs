@@ -273,7 +273,6 @@ namespace ProceduralMeshes {
 		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
 			List<int4> levelRangesToBePassed = DetermineLevelRanges();
-			//maximumDescentLevel = maxZoomLevel;
 			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRangesToBePassed);
 			meshTilingScheme.DetermineTileRanges();
 			numberOfLevels = meshTilingScheme.numberOfLevels;
@@ -333,8 +332,14 @@ namespace ProceduralMeshes {
 
 		List<int4> DetermineLevelRanges()
 		{
-			if (!texturesMoreDetailedThanTopography)
+			if (maxZoomLevel < pyramidLevels - 1)
 			{
+				maximumDescentLevel = maxZoomLevel + 1;
+				return new List<int4>(levelRanges.GetRange(0,maximumDescentLevel));
+			}
+			else if (!texturesMoreDetailedThanTopography)
+			{
+				maximumDescentLevel = pyramidLevels;
 				return levelRanges;
 			}
 			else
@@ -352,6 +357,7 @@ namespace ProceduralMeshes {
 						maximumDescentLevel = (int)Math.Max(maximumDescentLevel,texturePyramidLevels[i]);
 					}
 				}
+				maximumDescentLevel = (int)Math.Min(maximumDescentLevel,maxZoomLevel+1);
 				if (revisionRequested)
 				{
 					List<int4> relevantRanges = new List<int4>(levelRanges.GetRange(0,pyramidLevels));
@@ -370,7 +376,7 @@ namespace ProceduralMeshes {
 								}
 								else
 								{
-									relevantRanges[j]=new int4((int)Math.Min(relevantRanges[j].x,myScope.x),(int)Math.Min(relevantRanges[j].y,myScope.y),(int)Math.Max(relevantRanges[j].z,myScope.z),(int)Math.Max(relevantRanges[j].w,myScope.w));
+									relevantRanges[j] = new int4((int)Math.Min(relevantRanges[j].x,myScope.x),(int)Math.Min(relevantRanges[j].y,myScope.y),(int)Math.Max(relevantRanges[j].z,myScope.z),(int)Math.Max(relevantRanges[j].w,myScope.w));
 								}
 							}
 						}
