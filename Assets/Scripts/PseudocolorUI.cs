@@ -132,6 +132,8 @@ namespace ProceduralMeshes {
             LayoutElement contentLayout = panel.AddComponent<LayoutElement>();
             contentLayout.flexibleWidth = 1f;
 
+            panel.AddComponent<PanelHeaderDragHandler>()
+                .Initialize(parent as RectTransform);            
 
             VerticalLayoutGroup externalLayout =
                 panel.AddComponent<VerticalLayoutGroup>();
@@ -209,9 +211,6 @@ namespace ProceduralMeshes {
                 "Header",
                 parent
             );
-
-            header.AddComponent<PanelHeaderDragHandler>()
-                .Initialize(parent.parent as RectTransform);            
 
             Image headerImage = header.AddComponent<Image>();
             headerImage.color = headerColour;
@@ -1026,11 +1025,16 @@ namespace ProceduralMeshes {
             Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
 
             int intHue = (int)(hue*360f);
-            colorSliders[0].SetValueWithoutNotify(intHue);
-            colorInputs[0].SetTextWithoutNotify(intHue.ToString(CultureInfo.InvariantCulture));
             int intSat = (int)(saturation*100f);
-            colorSliders[1].SetValueWithoutNotify(intSat);
-            colorInputs[1].SetTextWithoutNotify(intSat.ToString(CultureInfo.InvariantCulture));     
+            if (Color.HSVToRGB(colorSliders[0].value,saturation,value) != baseColor)
+            {
+                colorSliders[0].SetValueWithoutNotify(intHue);
+                colorInputs[0].SetTextWithoutNotify(intHue.ToString(CultureInfo.InvariantCulture));   
+            }
+            if(Color.HSVToRGB(hue,colorSliders[1].value,value) != baseColor){             
+                colorSliders[1].SetValueWithoutNotify(intSat);
+                colorInputs[1].SetTextWithoutNotify(intSat.ToString(CultureInfo.InvariantCulture));     
+            }
             int intVal = (int)(value*100f);
             colorSliders[2].SetValueWithoutNotify(intVal);
             colorInputs[2].SetTextWithoutNotify(intVal.ToString(CultureInfo.InvariantCulture));            
@@ -1573,18 +1577,18 @@ namespace ProceduralMeshes {
 
             if (parameterIndex == 0)
             {
-                newColor = Color.HSVToRGB(realValue,saturation,value);
+                newColor = Color.HSVToRGB(realValue,(float)colorSliders[1].value/100f,value);
                 newColor.a = baseColor.a;
             }
             else if (parameterIndex == 1)
             {
-                newColor = Color.HSVToRGB(hue,realValue,value);    
+                newColor = Color.HSVToRGB((float)colorSliders[0].value/360f,realValue,value);    
                 newColor.a = baseColor.a;            
             }
             else if (parameterIndex == 2)
             {
-                newColor = Color.HSVToRGB(hue,saturation,realValue);  
-                newColor.a = baseColor.a;              
+                newColor = Color.HSVToRGB((float)colorSliders[0].value/360f,(float)colorSliders[1].value/100f,realValue);  
+                newColor.a = baseColor.a;       
             }
             else if (parameterIndex == 3)
             {
@@ -2226,10 +2230,11 @@ namespace ProceduralMeshes {
         }
 
         private sealed class PanelHeaderDragHandler :
-            MonoBehaviour, IBeginDragHandler, IDragHandler
+            MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
         {
             private RectTransform panelRect;
             private Vector2 pointerOffset;
+            private bool dragging;
 
             public void Initialize(RectTransform panelRect)
             {
@@ -2238,6 +2243,10 @@ namespace ProceduralMeshes {
 
             public void OnBeginDrag(PointerEventData eventData)
             {
+                dragging = false;
+                if (StartedOnControl(eventData.pointerPress))
+                    return;
+
                 RectTransform parentRect = panelRect.parent as RectTransform;
 
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -2247,11 +2256,14 @@ namespace ProceduralMeshes {
                     out Vector2 pointerPosition))
                 {
                     pointerOffset = panelRect.anchoredPosition - pointerPosition;
+                    dragging = true;
                 }
             }
 
             public void OnDrag(PointerEventData eventData)
             {
+                if (!dragging)
+                    return;                
                 RectTransform parentRect = panelRect.parent as RectTransform;
 
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -2262,6 +2274,33 @@ namespace ProceduralMeshes {
                 {
                     panelRect.anchoredPosition = pointerPosition + pointerOffset;
                 }
+            }
+
+            public void OnEndDrag(PointerEventData eventData)
+            {
+                dragging = false;
+            }
+
+            private bool StartedOnControl(GameObject pressedObject)
+            {
+                if (pressedObject == null)
+                    return false;
+
+                for (Transform current = pressedObject.transform;
+                    current != null && current != transform;
+                    current = current.parent)
+                {
+                    if (current.GetComponent<Button>() != null ||
+                        current.GetComponent<Slider>() != null ||
+                        current.GetComponent<InputField>() != null ||
+                        current.GetComponent<TMP_Dropdown>() != null ||
+                        current.GetComponent<GradientStopMarker>() != null ||
+                        current.GetComponent<NameDoubleClickHandler>() != null ||
+                        current.GetComponent<Toggle>() != null)
+                        return true;
+                }
+
+                return false;
             }
         }
 

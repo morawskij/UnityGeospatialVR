@@ -156,6 +156,8 @@ namespace ProceduralMeshes {
             contentLayout.minWidth = 0f;
             contentLayout.flexibleWidth = 1f;
 
+            panel.AddComponent<PanelHeaderDragHandler>()
+                .Initialize(parent as RectTransform);   
 
             VerticalLayoutGroup externalLayout =
                 panel.AddComponent<VerticalLayoutGroup>();
@@ -211,10 +213,7 @@ namespace ProceduralMeshes {
             GameObject header = CreateUIObject(
                 "Header",
                 parent
-            );
-
-            header.AddComponent<PanelHeaderDragHandler>()
-                .Initialize(parent.parent as RectTransform);            
+            );         
 
             Image headerImage = header.AddComponent<Image>();
             headerImage.color = headerColour;
@@ -1896,11 +1895,11 @@ namespace ProceduralMeshes {
         }
 
         private sealed class PanelHeaderDragHandler :
-            MonoBehaviour, IBeginDragHandler, IDragHandler
+            MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
         {
             private RectTransform panelRect;
             private Vector2 pointerOffset;
-
+            public bool dragging;
             public void Initialize(RectTransform panelRect)
             {
                 this.panelRect = panelRect;
@@ -1908,6 +1907,10 @@ namespace ProceduralMeshes {
 
             public void OnBeginDrag(PointerEventData eventData)
             {
+                dragging = false;
+                if (StartedOnControl(eventData.pointerPress))
+                    return;
+
                 RectTransform parentRect = panelRect.parent as RectTransform;
 
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -1917,11 +1920,15 @@ namespace ProceduralMeshes {
                     out Vector2 pointerPosition))
                 {
                     pointerOffset = panelRect.anchoredPosition - pointerPosition;
+                    dragging = true;
                 }
             }
 
             public void OnDrag(PointerEventData eventData)
             {
+                if (!dragging)
+                    return;
+
                 RectTransform parentRect = panelRect.parent as RectTransform;
 
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -1933,6 +1940,32 @@ namespace ProceduralMeshes {
                     panelRect.anchoredPosition = pointerPosition + pointerOffset;
                 }
             }
+
+            public void OnEndDrag(PointerEventData eventData)
+            {
+                dragging = false;
+            }            
+
+            private bool StartedOnControl(GameObject pressedObject)
+            {
+                if (pressedObject == null)
+                    return false;
+
+                for (Transform current = pressedObject.transform;
+                    current != null && current != transform;
+                    current = current.parent)
+                {
+                    if (current.GetComponent<Button>() != null ||
+                        current.GetComponent<Slider>() != null ||
+                        current.GetComponent<InputField>() != null ||
+                        current.GetComponent<TMP_Dropdown>() != null ||
+                        current.GetComponent<Toggle>() != null)
+                        return true;
+                }
+
+                return false;
+            }
+
         }
 
         private sealed class ResizeHandle : MonoBehaviour,
