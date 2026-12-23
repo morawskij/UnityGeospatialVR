@@ -477,6 +477,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleMovement
   moveSensibility: 0.04
   rotationSensibility: 0.1
+  speedFactor: 0
   moveAction:
     m_Name: Move
     m_Type: 0
@@ -741,8 +742,13 @@ MonoBehaviour:
     y: 0
     z: 2
     w: 2
-  projectName: PeaceVallis
+  projectName: Antarctica
   VE: 1
+  speedFactor: 1
+  verticalShift: 0
+  withRespectToZero: 0
+  maxVE: 100
+  maxZoomLevel: 0
   textureOrder: 00000000010000000200000003000000
   textureOpacities:
   - 1
@@ -759,6 +765,12 @@ MonoBehaviour:
   textureBands: []
   textureOffsets: 
   textureGains: 
+  availablePseudocolorNames:
+  - Greyscale
+  - Viridis
+  - Plasma
+  - Inferno
+  - Blue-White-Red
   texturePseudocolorContinuous: 
   texturePseudocolorIndexes: 
   iconTextures:

@@ -18,6 +18,7 @@ namespace ProceduralMeshes {
         public float hRange;
         public float verticalScaleFactor;
         public float overallScaleFactor;
+        public float verticalShift;
         public List<int4> levelRanges;
         int maximumDescentLevel;
 
@@ -25,7 +26,7 @@ namespace ProceduralMeshes {
         int DEMheight;
         NativeArray<float> roughTopography;
 
-        public CameraPositionBasedTiling(Camera mainCamera, float zScale, int maximumDescentLevel, float midH, float hRange, NativeArray<float> roughTopography, float overallScaleFactor, float verticalScaleFactor, List<int4> levelRanges) {
+        public CameraPositionBasedTiling(Camera mainCamera, float zScale, int maximumDescentLevel, float midH, float hRange, NativeArray<float> roughTopography, float overallScaleFactor, float verticalScaleFactor, List<int4> levelRanges, float verticalShift) {
             this.mainCamera = mainCamera;
             this.zScale = zScale;
             this.upperZBound = zScale*overallScaleFactor;
@@ -36,6 +37,7 @@ namespace ProceduralMeshes {
             this.overallScaleFactor = overallScaleFactor;
             this.verticalScaleFactor = verticalScaleFactor;
             this.levelRanges = levelRanges;
+            this.verticalShift = verticalShift;
             tileRanges = new List<int4>(maximumDescentLevel+1);
             for (int level = 0; level <=maximumDescentLevel; level++) {
                 tileRanges.Add(new int4((int)Math.Pow(2,maximumDescentLevel-level), (int)Math.Pow(2,maximumDescentLevel-level), 0, 0));
@@ -145,7 +147,7 @@ namespace ProceduralMeshes {
             float maximumX = 0f;
             float minimumZ = upperZBound;
             float maximumZ = 0f;
-            Plane plane = new Plane(Vector3.up, hRange*verticalScaleFactor/2f);
+            Plane plane = new Plane(Vector3.up, hRange*verticalScaleFactor/2f-verticalShift);
             for (int i=0; i<(int)Mathf.Ceil(1f/precision); i++)
             {
                 Ray ray1 = mainCamera.ViewportPointToRay(new Vector3(0f, i*precision, 0f));
@@ -246,7 +248,7 @@ namespace ProceduralMeshes {
             }
             else
             {
-                return verticalScaleFactor*(roughTopography[257*(int)(256*z/upperZBound)+(int)(256*x/overallScaleFactor)]-midH);
+                return verticalScaleFactor*(roughTopography[257*(int)(256*z/upperZBound)+(int)(256*x/overallScaleFactor)]-midH)+verticalShift;
             }
         }
 

@@ -24,7 +24,7 @@ namespace ProceduralMeshes {
 
         public float speedFactor = 1f;
         public float verticalShift = 0f;
-        public bool withRespectToZero = true;
+        public bool withRespectToZero = false;
         public float maxVE = 100f;
         public int maxZoomLevel;
 
@@ -208,7 +208,7 @@ namespace ProceduralMeshes {
 				canvasObject.AddComponent<VerticalExaggerationUI>();
 
 			// Initialize it with your project data
-			settingsUI.Initialize(VE, speedFactor, verticalShift, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel);
+			settingsUI.Initialize(VE, speedFactor, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel);
 
 			return canvasObject;
 		}
@@ -217,9 +217,12 @@ namespace ProceduralMeshes {
 			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportVEChanged())
 			{
 				VE = settingsUiController.GetComponent<VerticalExaggerationUI>().GetVEValue();
+				withRespectToZero = settingsUiController.GetComponent<VerticalExaggerationUI>().GetWithRespectToZeroValue();
+				verticalShift = GetVerticalShift();
 				foreach (TileID key in tileObjects.Keys)
 				{
 					tileObjects[key].transform.localScale = new Vector3(1f, VE, 1f);
+					tileObjects[key].transform.position = new Vector3(0f, verticalShift, 0f);
 				}				
 			}
 			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportSpeedFactorChanged())
@@ -264,6 +267,21 @@ namespace ProceduralMeshes {
 			}			
 		}
 
+		float GetVerticalShift()
+		{
+			if (withRespectToZero)
+			{
+				return 0f;
+			}
+			else
+			{
+				float roughMidPointX = ((float)tileRanges[0].z+(float)tileRanges[0].x)/Mathf.Pow(2,deepestLevel+1);
+				float roughMidPointZ = zScaleFactor*((float)tileRanges[0].w+(float)tileRanges[0].y)/Mathf.Pow(2,deepestLevel+1);
+				float roughMidPointY = GetHeightAt(roughMidPointX,roughMidPointZ);
+				return roughMidPointY*(1f-VE);				
+			}
+		}
+
 		IEnumerator TextureUpdate(List<TileID> currentlyAvailableKeys)
 		{
 			tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
@@ -283,7 +301,7 @@ namespace ProceduralMeshes {
 		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
 			List<int4> levelRangesToBePassed = DetermineLevelRanges();
-			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRangesToBePassed);
+			meshTilingScheme = new CameraPositionBasedTiling(mainCamera, zScaleFactor, maximumDescentLevel, midH, hRange, roughTopography, overallScaleFactor, verticalScaleFactor*VE, levelRangesToBePassed, verticalShift);
 			meshTilingScheme.DetermineTileRanges();
 			numberOfLevels = meshTilingScheme.numberOfLevels;
 			deepestLevel = meshTilingScheme.deepestLevel;
@@ -306,6 +324,7 @@ namespace ProceduralMeshes {
 					tileRenderer.sharedMaterial = tileMaterial;
 				}			
 				tileObjects[key].transform.localScale = new Vector3(1f, VE, 1f);	
+				tileObjects[key].transform.position = new Vector3(0f, verticalShift, 0f);
 				yield return null;
 			}
 			ReleaseCurrentTileAssets();		

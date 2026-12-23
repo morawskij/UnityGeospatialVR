@@ -14,7 +14,6 @@ namespace ProceduralMeshes {
     {
         public float VE;
         public float speedFactor;
-        public float verticalShift;
         public bool withRespectToZero;
         public float maxVE;
         public int maxZoomLevel;
@@ -34,11 +33,10 @@ namespace ProceduralMeshes {
         private Button increaseMaxZoomButton;
         private Button decreaseMaxZoomButton;
 
-        public void Initialize (float VE, float speedFactor, float verticalShift, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel)
+        public void Initialize (float VE, float speedFactor, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel)
         {
             this.VE = VE;
             this.speedFactor = speedFactor;
-            this.verticalShift = verticalShift;
             this.withRespectToZero = withRespectToZero;
             this.maxVE = maxVE;
             this.maxZoomLevel = maxZoomLevel;
@@ -63,6 +61,10 @@ namespace ProceduralMeshes {
         public float GetVEValue()
         {
             return VE;
+        }
+        public bool GetWithRespectToZeroValue()
+        {
+            return withRespectToZero;
         }
 
         public bool ReportSpeedFactorChanged()
@@ -338,6 +340,7 @@ namespace ProceduralMeshes {
             withRespectToZeroToggle.onValueChanged.AddListener(value =>
             {
                 withRespectToZero = !value;
+                VEChanged = true;
             });
             Text SpeedFactortext = CreateText("SpeedFactorLabel", settingsPanel.transform, "Camera speed adjustment", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
             Slider CameraSpeedFactorSlider = CreateSliderAndInputField(settingsPanel.transform, -1f, 1f, Mathf.Log10(speedFactor), false);            
