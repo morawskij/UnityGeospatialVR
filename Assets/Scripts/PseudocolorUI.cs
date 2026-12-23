@@ -88,8 +88,6 @@ namespace ProceduralMeshes {
 
             panelRect = panel.GetComponent<RectTransform>();
 
-            panelRect.pivot = new Vector2(0.5f, 0.5f);
-
             panelRect.anchorMin = new Vector2(0.5f, 0.5f);
             panelRect.anchorMax = new Vector2(0.5f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);

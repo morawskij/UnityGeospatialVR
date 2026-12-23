@@ -887,10 +887,11 @@ namespace ProceduralMeshes {
                 ? colorRampPreviewSprites
                 : colorRampPreviewSpritesNonContinuous;
 
-
             for (int i = 0; i < pseudocolorRampDropdown.options.Count-1; i++)
+            {
                 pseudocolorRampDropdown.options[i+1].image = previews[i];
-
+                pseudocolorRampDropdown.options[i+1].text = availablePseudocolorNames[i];
+            }
             pseudocolorRampDropdown.RefreshShownValue();
             layerController.UpdateThumbnailImage(textureIndex);
         }
@@ -899,6 +900,7 @@ namespace ProceduralMeshes {
         {
             List<Gradient> ramp = CreateGradient(availablePseudocolorSteps[pseudocolorIndex]);
             pseudocolorRampDropdown.options[pseudocolorIndex+1].image = CreateRampPreview(ramp,availablePseudoColorStepPositions[texturePseudocolorIndexes[textureIndex]],pseudocolorIndex, false);
+            pseudocolorRampDropdown.options[pseudocolorIndex+1].text = availablePseudocolorNames[pseudocolorIndex];
             pseudocolorRampDropdown.RefreshShownValue();
         }
 
@@ -1188,7 +1190,7 @@ namespace ProceduralMeshes {
                 
                 List<Gradient> ramp = CreateGradient(textureMyPseudocolorSteps);
 
-                Sprite preview = CreateRampPreview(ramp, textureMyPseudoColorStepPositions, 0, false);
+                Sprite preview = CreateRampPreview(ramp, textureMyPseudoColorStepPositions, 0, true);
                 pseudocolorRampDropdown.options.Insert(1,
                     new TMP_Dropdown.OptionData(pseudocolorName, preview, Color.white)
                 );                

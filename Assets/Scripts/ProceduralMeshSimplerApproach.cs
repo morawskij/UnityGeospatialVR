@@ -38,6 +38,7 @@ namespace ProceduralMeshes {
 		CameraPositionBasedTiling meshTilingScheme;
 		GameObject uiController;
 		GameObject settingsUiController;
+		GameObject textureGenerationWarningUI;
 
 		public Texture2D resizeCursor;
 		public Texture2D grabCursor;
@@ -213,6 +214,39 @@ namespace ProceduralMeshes {
 			return canvasObject;
 		}
 
+		public GameObject CreateTextureGenerationWarningUI()
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Texture_Warning");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 10;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			SimplePanel warningPanel =
+				canvasObject.AddComponent<SimplePanel>();
+
+			// Initialize it with your project data
+			warningPanel.Initialize("TextureWarningPanel","Texture update in progress, camera movement may lag.", new Vector2(0.95f,0.05f), 350f);
+
+			return canvasObject;
+		}
+
+
 		void Update () {
 			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportVEChanged())
 			{
@@ -284,6 +318,8 @@ namespace ProceduralMeshes {
 
 		IEnumerator TextureUpdate(List<TileID> currentlyAvailableKeys)
 		{
+			if (textureGenerationWarningUI == null)
+				textureGenerationWarningUI = CreateTextureGenerationWarningUI();
 			tileFamily.ChangeTextures(textureOrder,textureOpacities,textureVisibilityToggles);
 
 			foreach (TileID key in currentlyAvailableKeys)
@@ -298,6 +334,7 @@ namespace ProceduralMeshes {
 				}
 				yield return null;
 			}				
+			Destroy(textureGenerationWarningUI);
 		}
 		IEnumerator GenerateMeshWhenTilesAreLoaded () {
 			List<int4> levelRangesToBePassed = DetermineLevelRanges();
