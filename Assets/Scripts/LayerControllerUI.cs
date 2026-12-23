@@ -37,6 +37,7 @@ public class LayerControllerUI : MonoBehaviour
     public List<List<float>> availablePseudoColorStepPositions;
     List<bool> texturePseudocolorContinuous;
     public List<int> texturePseudocolorIndexes;
+    public List<List<string>> textureBandNames;
     public List<bool> coverageMatrix;
     int numberOfTextures;
     public Camera mainCamera;
@@ -80,7 +81,7 @@ public class LayerControllerUI : MonoBehaviour
     public GameObject configurerCanvas;
     private LayerConfigurerUI layerConfigurer;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<List<string>> textureBandNames)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
@@ -116,6 +117,7 @@ public class LayerControllerUI : MonoBehaviour
         this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
         this.texturePseudocolorContinuous = texturePseudocolorContinuous;
         this.texturePseudocolorIndexes = texturePseudocolorIndexes;
+        this.textureBandNames = textureBandNames;
         GenerateUI();
     }
 
@@ -1775,6 +1777,7 @@ public class LayerControllerUI : MonoBehaviour
                 availablePseudocolorNames,
                 availablePseudocolorSteps,
                 availablePseudoColorStepPositions,
+                textureBandNames,
                 pseudocolorVisibilityToggles,
                 resizeCursor,
                 this

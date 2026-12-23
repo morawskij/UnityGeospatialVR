@@ -82,10 +82,11 @@ namespace ProceduralMeshes {
 				new List<Color> { new Color(0.172549f,0.482353f,0.713725f,1f), new Color(0.670588f,0.850980f,0.913725f,1f), new Color(1.000000f,1.000000f,0.749020f,1f), new Color(0.992157f,0.682353f,0.380392f,1f), new Color(0.843137f,0.098039f,0.109804f,1f) }
 			};
 
-		List<List<float>> availablePseudoColorStepPositions = new List<List<float>> { new List<float> {0f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}};
+		public List<List<float>> availablePseudoColorStepPositions = new List<List<float>> { new List<float> {0f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}, new List<float> {0f,0.25f,0.5f,0.75f, 1f}};
 
 		public List<bool> texturePseudocolorContinuous = new List<bool>();
 		public List<List<int2>> textureBandRangeValues = new List<List<int2>>(); 
+		public List<List<string>> textureBandNames = new List<List<string>>();
         public List<int> texturePseudocolorIndexes = new List<int>();
 		int numberOfTextures;
 		int maximumDescentLevel;
@@ -175,7 +176,8 @@ namespace ProceduralMeshes {
 				availablePseudocolorSteps,
 				availablePseudoColorStepPositions,
 				texturePseudocolorContinuous,
-				texturePseudocolorIndexes
+				texturePseudocolorIndexes,
+				textureBandNames
 			);
 
 			return canvasObject;
@@ -503,6 +505,11 @@ namespace ProceduralMeshes {
 				textureBandRangeValues.Add(new List<int2> (Enumerable.Repeat(new int2(0,255),textureNumberOfBands[i])));
 				texturePseudocolorContinuous.Add(true);
 				texturePseudocolorIndexes.Add(0);
+				textureBandNames.Add(new List<string>());
+				for (int j = 1; j<=textureNumberOfBands[i]; j++)
+				{
+					textureBandNames[i].Add($"Band {j}");
+				}
 			}
 
 			levelRanges = texturesInfo.levelRanges;

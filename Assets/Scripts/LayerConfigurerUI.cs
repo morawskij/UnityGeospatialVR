@@ -30,6 +30,7 @@ namespace ProceduralMeshes {
         public List<string> availablePseudocolorNames;
         public List<List<Color>> availablePseudocolorSteps;
         public List<List<float>> availablePseudoColorStepPositions;
+        public List<List<string>> textureBandNames;
         public List<bool> pseudocolorVisibilityToggles;
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
@@ -70,7 +71,7 @@ namespace ProceduralMeshes {
         private float minimumPanelWidth;      
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<List<string>> textureBandNames, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -86,6 +87,7 @@ namespace ProceduralMeshes {
             this.availablePseudocolorNames = availablePseudocolorNames;
             this.availablePseudocolorSteps = availablePseudocolorSteps;
             this.availablePseudoColorStepPositions = availablePseudoColorStepPositions;
+            this.textureBandNames = textureBandNames;
             this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
             this.resizeCursor = resizeCursor;
             this.colorRampPreviewSprites = new List<Sprite>();
@@ -277,10 +279,10 @@ namespace ProceduralMeshes {
             panelLayout.childAlignment = TextAnchor.UpperLeft;
             panelLayout.childControlWidth = true;
             panelLayout.childControlHeight = true;
-            panelLayout.childForceExpandWidth = false;
+            panelLayout.childForceExpandWidth = true;
             panelLayout.childForceExpandHeight = false;
 
-            TMP_Dropdown dropdown = CreateDropdown(panel.transform, new List<string>(displayModeNames), 48f, textureDisplayModes[textureIndex]);
+            GameObject uppermostRow = CreateUppermostRow(panel.transform);
 
             GameObject stack = CreateUIObject("DisplayModeStack", panel.transform);
 
@@ -294,22 +296,29 @@ namespace ProceduralMeshes {
             for (int i = 0; i < displayModeNames.Length; i++)
                 displayModePanels[i] = CreateModePanel(stack.transform, displayModeNames[i]);
 
+            SetVisibleDisplayMode(textureDisplayModes[textureIndex]);    
             CreateBrightnessContrastArea(panel.transform);
 
             Canvas.ForceUpdateCanvases();
 
-            float widestModePanelWidth = 0f;
+            float widestModePanelWidth = LayoutUtility.GetPreferredWidth(
+                uppermostRow.GetComponent<RectTransform>()
+            );
 
             for (int i = 0; i < displayModePanels.Length; i++)
             {
-                RectTransform modePanelRect =
-                    displayModePanels[i].GetComponent<RectTransform>();
+                GameObject modePanel = displayModePanels[i];
+                bool wasActive = modePanel.activeSelf;
+                modePanel.SetActive(true);
 
+                RectTransform modePanelRect = modePanel.GetComponent<RectTransform>();
                 LayoutRebuilder.ForceRebuildLayoutImmediate(modePanelRect);
                 widestModePanelWidth = Mathf.Max(
                     widestModePanelWidth,
                     LayoutUtility.GetPreferredWidth(modePanelRect)
                 );
+
+                modePanel.SetActive(wasActive);
             }
 
             // The configure panel has 8 units of horizontal padding on each side.
@@ -324,10 +333,49 @@ namespace ProceduralMeshes {
             panelRect.SetSizeWithCurrentAnchors(
                 RectTransform.Axis.Horizontal,
                 targetContentWidth + ResizeHandleWidth
+            );  
+        }
+
+        private GameObject CreateUppermostRow(Transform parent)
+        {
+            GameObject row = CreateUIObject(
+                "UppermostRow",
+                parent
             );
 
-            dropdown.onValueChanged.AddListener(SetVisibleDisplayMode);
-            SetVisibleDisplayMode(dropdown.value);
+            LayoutElement rowLayout =
+                row.AddComponent<LayoutElement>();
+
+            rowLayout.preferredHeight = 14f;
+
+            HorizontalLayoutGroup rowGroup =
+                row.AddComponent<HorizontalLayoutGroup>();
+
+            rowGroup.spacing = 5f;
+            rowGroup.childAlignment = TextAnchor.MiddleLeft;
+
+            rowGroup.childControlWidth = true;
+            rowGroup.childControlHeight = true;
+
+            rowGroup.childForceExpandWidth = false;
+            rowGroup.childForceExpandHeight = false;      
+
+            TMP_Dropdown dropdown = CreateDropdown(row.transform, new List<string>(displayModeNames), 48f, textureDisplayModes[textureIndex]);   
+
+            dropdown.onValueChanged.AddListener(SetVisibleDisplayMode);  
+
+            GameObject spacer = CreateUIObject("FlexibleSpacer", row.transform);
+            LayoutElement spacerLayout = spacer.AddComponent<LayoutElement>();
+            spacerLayout.flexibleWidth = 1f;
+
+            Button customBandNamesButton = CreateIconButton(row.transform, "Customize band names");
+
+            customBandNamesButton.onClick.AddListener(() => 
+            {
+                return;
+            }
+            );
+            return  row;
         }
 
         private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption, bool useImages = false)
@@ -408,7 +456,6 @@ namespace ProceduralMeshes {
                 labelRect.offsetMin = new Vector2(textLeft, 0.5f);
                 labelRect.offsetMax = new Vector2(-8f, 0.5f);
 
-                //dropdown.itemText.enableWordWrapping = false;
                 dropdown.itemText.textWrappingMode = TextWrappingModes.NoWrap;
                 dropdown.itemText.overflowMode = useImages  ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
             }
@@ -580,12 +627,7 @@ namespace ProceduralMeshes {
             labelLayout.flexibleWidth = 0f;
             labelLayout.preferredHeight = 30f;      
 
-            List<string> options = new List<string>();
-            for (int i = 1; i <= textureNumberOfBands[textureIndex]; i++)
-            {
-                options.Add($"Band {i}");
-            }
-            TMP_Dropdown bandDropdown = CreateDropdown(bandPicker.transform, options, 30f,textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]);
+            TMP_Dropdown bandDropdown = CreateDropdown(bandPicker.transform, textureBandNames[textureIndex], 30f,textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]);
             bandDropdown.onValueChanged.AddListener((int selectedIndex) =>
             {
                 PickBand(selectedIndex, bandType);
