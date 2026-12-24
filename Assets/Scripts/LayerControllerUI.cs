@@ -83,12 +83,12 @@ public class LayerControllerUI : MonoBehaviour
     public GameObject configurerCanvas;
     private LayerConfigurerUI layerConfigurer;
 
-    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D resizeCursor90, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<List<string>> textureBandNames)
+    public void Initialize (string projectName, List<int> textureOrder, List<bool> visibilityToggles, List<bool> trueVisibilityToggles, List<float> textureOpacities, List<string> textureNames, List<float4> textureScopes, List<float3> textureCenters, List<bool> coverageMatrix, int numberOfTextures, float VE, float overallScaleFactor, Camera mainCamera, Texture2D resizeCursor, Texture2D resizeCursor90, Texture2D grabCursor, Texture2D dragCursor, List<Texture2D> iconTextures, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<List<string>> textureBandNames)
     {
         this.projectName = projectName;
         this.textureOrder = textureOrder;
         this.visibilityToggles = visibilityToggles;
-        this.trueVisibilityToggles = new List<bool>(visibilityToggles);
+        this.trueVisibilityToggles = trueVisibilityToggles;
         this.obscurationVisibilityToggles = new List<bool>(visibilityToggles);
         this.pseudocolorVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;

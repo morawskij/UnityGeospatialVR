@@ -8,6 +8,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UI;
+using Newtonsoft.Json.Linq;
 
 namespace ProceduralMeshes {
 
@@ -27,6 +28,7 @@ namespace ProceduralMeshes {
         public bool withRespectToZero = false;
         public float maxVE = 100f;
         public int maxZoomLevel;
+		public int maxMaxZoomLevel;
 
 		public List<int> textureOrder;
 		public List<float> textureOpacities;
@@ -62,10 +64,9 @@ namespace ProceduralMeshes {
 		Mesh mesh;
 		bool regenerationRequested;
 		bool generationInProgress;
-		[NonSerialized] float validatedVE;
-
         List<int> texturePyramidLevels;
 	    List<bool> textureVisibilityToggles;
+	    List<bool> trueVisibilityToggles;
         List<string> textureNames;
 		List<float4> textureScopes;
 		List<float3> textureCenters;
@@ -154,6 +155,7 @@ namespace ProceduralMeshes {
 				projectName,
 				textureOrder,
 				visibilityToggles,
+				trueVisibilityToggles,
 				textureOpacities,
 				textureNames,
 				textureScopes,
@@ -183,6 +185,136 @@ namespace ProceduralMeshes {
 			);
 
 			return canvasObject;
+		}
+
+		#if UNITY_EDITOR
+		private void OnEditorQuitting()
+		{
+			SaveProjectMetadata(1);
+		}
+		#endif
+
+		private void OnApplicationQuit()
+		{
+			SaveProjectMetadata(1);
+		}
+
+		private void SaveProjectMetadata(int versionNumber)
+		{
+			string path = Path.Combine(
+                        "Projects",
+                        projectName,
+                        $"project_metadata_{versionNumber}.json"
+                    );
+
+			var textureNumberOfBandsJson = new JArray();
+			var textureOrderJson = new JArray();
+			var textureOpacitiesJson = new JArray();
+			var textureVisibilityTogglesJson = new JArray();
+			var trueVisibilityTogglesJson = new JArray();
+			var textureNamesJson = new JArray();
+			var textureDisplayModesJson = new JArray();
+			var textureBandsJson = new JArray();
+			var textureOffsetsJson = new JArray();
+			var textureGainsJson = new JArray();
+			var texturePseudocolorContinuousJson = new JArray();
+			var texturePseudocolorIndexesJson = new JArray();		
+			var textureBandRangeValuesJson = new JArray();
+			var textureBandNamesJson = new JArray();	
+
+			for (int i = 0; i < numberOfTextures; i++)
+			{
+				textureOrderJson.Add(textureOrder[i]);
+				textureNumberOfBandsJson.Add(textureNumberOfBands[i]);
+				textureOpacitiesJson.Add(textureOpacities[i]);
+				textureVisibilityTogglesJson.Add(textureVisibilityToggles[i]);
+				trueVisibilityTogglesJson.Add(trueVisibilityToggles[i]);
+				textureNamesJson.Add(textureNames[i]);
+				textureDisplayModesJson.Add(textureDisplayModes[i]);
+				textureBandsJson.Add(textureBands[i].x);
+				textureBandsJson.Add(textureBands[i].y);
+				textureBandsJson.Add(textureBands[i].z);
+				textureOffsetsJson.Add(textureOffsets[i]);
+				textureGainsJson.Add(textureGains[i]);
+				texturePseudocolorContinuousJson.Add(texturePseudocolorContinuous[i]);
+				texturePseudocolorIndexesJson.Add(texturePseudocolorIndexes[i]);
+				for (int j = 0; j < textureNumberOfBands[i]; j++)
+				{
+					textureBandNamesJson.Add(textureBandNames[i][j]);
+					textureBandRangeValuesJson.Add(textureBandRangeValues[i][j].x);
+					textureBandRangeValuesJson.Add(textureBandRangeValues[i][j].y);
+				}
+			}
+
+			int numberOfPseudocolors = availablePseudocolorNames.Count;
+			var numberOfPseudocolorStepsJson = new JArray();
+			var availablePseudocolorNamesJson = new JArray();
+			var availablePseudocolorStepsJson = new JArray();
+			var availablePseudocolorStepPositionsJson = new JArray();
+			int numberOfStops = default;
+
+			for (int k = 0; k < numberOfPseudocolors; k++)
+			{
+				numberOfStops = availablePseudocolorSteps[k].Count;
+				numberOfPseudocolorStepsJson.Add(numberOfStops);
+				availablePseudocolorNamesJson.Add(availablePseudocolorNames[k]);
+				for (int l = 0; l < numberOfStops; l++)
+				{
+					availablePseudocolorStepsJson.Add(new JObject{["r"] = availablePseudocolorSteps[k][l].r,["g"] = availablePseudocolorSteps[k][l].g,["b"] = availablePseudocolorSteps[k][l].b,["a"] = availablePseudocolorSteps[k][l].a});
+					availablePseudocolorStepPositionsJson.Add(availablePseudoColorStepPositions[k][l]);
+				}
+			}
+
+			var fileJson = new JObject
+			{
+				["cameraPosition"] = new JArray(
+					cameraPosition.x,
+					cameraPosition.y,
+					cameraPosition.z
+				),
+				["cameraRotation"] = new JArray(
+					cameraRotation.x,
+					cameraRotation.y,
+					cameraRotation.z,
+					cameraRotation.w
+				),
+				["speedFactor"] = speedFactor,
+				["VE"] = VE,
+				["verticalShift"] = verticalShift,
+				["projectName"] = projectName,
+				["withRespectToZero"] = withRespectToZero,
+				["maxVE"] = maxVE,
+				["maxZoomLevel"] = maxZoomLevel,
+				["maxMaxZoomLevel"] = maxMaxZoomLevel,
+				["textureOrder"] = textureOrderJson,
+				["textureNumberOfBands"] = textureNumberOfBandsJson,
+				["textureOpacities"] = textureOpacitiesJson,
+				["textureVisibilityToggles"] = textureVisibilityTogglesJson,
+				["trueVisibilityToggles"] = trueVisibilityTogglesJson,
+				["textureNames"] = textureNamesJson,
+				["textureDisplayModes"] = textureDisplayModesJson,
+				["textureBands"] = textureBandsJson,
+				["textureOffsets"] = textureOffsetsJson,
+				["textureGains"] = textureGainsJson,
+				["texturePseudocolorContinuous"] = texturePseudocolorContinuousJson,
+				["texturePseudocolorIndexes"] = texturePseudocolorIndexesJson,
+				["textureBandNames"] = textureBandNamesJson,
+				["textureBandRangeValues"] = textureBandRangeValuesJson,
+				["numberOfPseudocolors"] = numberOfPseudocolors,
+				["numberOfPseudocolorSteps"] = numberOfPseudocolorStepsJson,
+				["availablePseudocolorNames"] = availablePseudocolorNamesJson,
+				["availablePseudocolorSteps"] = availablePseudocolorStepsJson,
+				["availablePseudoColorStepPositions"] = availablePseudocolorStepPositionsJson
+			};
+
+			try
+			{
+				File.WriteAllText(path, fileJson.ToString());
+			}
+			catch (Exception exception)
+			{
+				Debug.LogError($"Could not save project to '{path}': {exception}");
+			}			
 		}
 
 		public GameObject CreateSettingsUI()
@@ -489,6 +621,8 @@ namespace ProceduralMeshes {
 			numberOfTextures = texturesInfo.numberOfTextures;
 			textureVisibilityToggles = new List<bool>();
 			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
+			trueVisibilityToggles = new List<bool>();
+			trueVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
 			for (int i=0; i<numberOfTextures; i++)
 			{
 				if (textureNumberOfBands[i] > 2)
@@ -522,6 +656,7 @@ namespace ProceduralMeshes {
 				}
 			}
 			maxZoomLevel = maximumDescentLevel-1;
+			maxMaxZoomLevel = maxMaxZoomLevel;
 			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
