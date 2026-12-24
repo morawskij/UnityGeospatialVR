@@ -1680,7 +1680,7 @@ public class LayerControllerUI : MonoBehaviour
             if (layerConfigurer != null)
             {
                 if (layerConfigurer.textureIndex == textureIndex)
-                    layerConfigurer.UpdateHeaderName("Configure Layer " + textureNames[textureIndex]);                
+                    layerConfigurer.UpdateHeaderName(textureNames[textureIndex]);                
             }
             label.enabled = true;
             editObject.SetActive(false);

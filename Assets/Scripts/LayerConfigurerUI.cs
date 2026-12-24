@@ -39,10 +39,6 @@ namespace ProceduralMeshes {
         public int panelWidth = 400;
         public LayerControllerUI layerController;
         TMP_Dropdown pseudocolorRampDropdown;
-        TMP_Dropdown singleBandDropdown;
-        TMP_Dropdown multiBandDropdownRed;
-        TMP_Dropdown multiBandDropdownGreen;
-        TMP_Dropdown multiBandDropdownBlue;
         InputField singleBandMinValue;
         InputField singleBandMaxValue;
         InputField multiBandRedMinValue;
@@ -71,6 +67,12 @@ namespace ProceduralMeshes {
         public Texture2D resizeCursor90; 
         private const float ResizeHandleWidth = 10f;  
         private float minimumPanelWidth;      
+
+        private readonly List<TMP_Dropdown> bandDropdowns =
+            new List<TMP_Dropdown>();
+
+        private readonly List<int> bandDropdownTypes =
+            new List<int>();
 
         private GameObject[] displayModePanels;
         public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<List<string>> textureBandNames, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, Texture2D resizeCursor90, LayerControllerUI layerController)
@@ -137,6 +139,9 @@ namespace ProceduralMeshes {
 
             if (oldPanel != null)
                 Destroy(oldPanel.gameObject);
+
+            bandDropdowns.Clear();
+            bandDropdownTypes.Clear();
 
             // Create the main panel.
             GameObject panel = CreateUIObject(
@@ -235,7 +240,11 @@ namespace ProceduralMeshes {
 
         public void UpdateHeaderName(string newName)
         {
-            headerName.text = newName;
+            headerName.text = "Configure Layer " + newName;
+            if (bandRenameUI != null)
+            {
+                bandRenameUI.UpdateHeaderName(newName);
+            }
         }
 
         private LayoutElement CreateHeader(Transform parent)
@@ -392,7 +401,7 @@ namespace ProceduralMeshes {
             rowGroup.childForceExpandWidth = false;
             rowGroup.childForceExpandHeight = false;      
 
-            TMP_Dropdown dropdown = CreateDropdown(row.transform, new List<string>(displayModeNames), 48f, textureDisplayModes[textureIndex]);   
+            TMP_Dropdown dropdown = CreateDropdown(row.transform, new List<string>(displayModeNames), 48f, textureDisplayModes[textureIndex], true);   
 
             dropdown.onValueChanged.AddListener(SetVisibleDisplayMode);  
 
@@ -410,7 +419,7 @@ namespace ProceduralMeshes {
             return  row;
         }
 
-        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption, bool useImages = false)
+        private TMP_Dropdown CreateDropdown(Transform parent, List<string> options, float optionHeight, int startingOption, bool widthBasedOnContent, bool useImages = false)
         {
 
             TMP_Dropdown dropdownPrefab = Resources.Load<TMP_Dropdown>("UI/ModeDropdown");
@@ -440,38 +449,7 @@ namespace ProceduralMeshes {
 
             dropdownLayout.minHeight = optionHeight;
             dropdownLayout.preferredHeight = optionHeight;
-            dropdownLayout.flexibleHeight = 0f;
-
-            if (dropdown.captionText != null)
-            {
-                dropdown.captionText.fontSize = 25f;
-                dropdown.captionText.color = Color.black;
-                if (useImages)
-                {
-                    dropdown.captionText.overflowMode = TextOverflowModes.Ellipsis;                    
-                }
-            }
-
-            if (dropdown.itemText != null)
-            {
-                dropdown.itemText.fontSize = 25f;
-                dropdown.itemText.color = Color.black;
-            }
-
-            TMP_Text optionText = dropdown.itemText;
-            if (optionText != null)
-            {
-                RectTransform labelRect = optionText.rectTransform;
-                labelRect.anchorMin = Vector2.zero;
-                labelRect.anchorMax = Vector2.one;
-                labelRect.offsetMin = new Vector2(24f, 0.5f);
-                labelRect.offsetMax = new Vector2(-8f, 0.5f);
-
-                optionText.margin = new Vector4(0f,0f,0f,0f);
-                optionText.verticalAlignment = VerticalAlignmentOptions.Middle;
-                optionText.enableAutoSizing = false;
-                optionText.overflowMode = TextOverflowModes.Ellipsis;
-            }            
+            dropdownLayout.flexibleHeight = 0f;          
 
             const float previewWidth = 120f;
             const float previewHeight = 20f;
@@ -487,9 +465,6 @@ namespace ProceduralMeshes {
                 RectTransform labelRect = dropdown.itemText.rectTransform;
                 labelRect.offsetMin = new Vector2(textLeft, 0.5f);
                 labelRect.offsetMax = new Vector2(-8f, 0.5f);
-
-                dropdown.itemText.textWrappingMode = TextWrappingModes.NoWrap;
-                dropdown.itemText.overflowMode = useImages  ? TextOverflowModes.Ellipsis : TextOverflowModes.Overflow;
             }
 
             if (useImages)
@@ -539,6 +514,13 @@ namespace ProceduralMeshes {
 
             dropdown.ClearOptions();
             dropdown.AddOptions(options);
+
+            if (dropdown.itemText != null)
+            {
+                dropdown.itemText.fontSize = 25f;
+                dropdown.itemText.textWrappingMode = TextWrappingModes.NoWrap;
+                dropdown.itemText.enableAutoSizing = false;
+            }
 
             float longestLabelWidth = 0f;
 
@@ -603,6 +585,33 @@ namespace ProceduralMeshes {
 
             dropdown.value = startingOption;
 
+            if (dropdown.captionText != null)
+            {
+                TMP_Text caption = dropdown.captionText;
+                RectTransform captionRect = caption.rectTransform;
+
+                captionRect.anchorMin = Vector2.zero;
+                captionRect.anchorMax = Vector2.one;
+                captionRect.offsetMin = new Vector2(textLeft, 0.5f);
+                captionRect.offsetMax = new Vector2(-36f, 0.5f);
+
+                caption.fontSize = 25f;
+                caption.color = Color.black;
+                caption.margin = Vector4.zero;
+                caption.verticalAlignment = VerticalAlignmentOptions.Middle;
+                caption.textWrappingMode = TextWrappingModes.NoWrap;
+                caption.enableAutoSizing = false;
+                caption.overflowMode = widthBasedOnContent ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+            }
+
+            dropdown.RefreshShownValue();
+
+            if (dropdown.itemText != null)
+            {
+                dropdown.itemText.color = Color.black;
+                dropdown.itemText.overflowMode = widthBasedOnContent ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+            }
+
         return dropdown;
             
         }
@@ -634,7 +643,50 @@ namespace ProceduralMeshes {
             rect.sizeDelta = new Vector2(width, height);
         }
 
-        private TMP_Dropdown BandPicker(Transform parent, string bandName, int bandType, float bandLabelWidth)
+        public void RefreshBandDropdownOptions()
+        {
+            if (textureIndex < 0 || textureIndex >= textureBandNames.Count)
+                return;
+
+            List<string> currentNames = textureBandNames[textureIndex];
+
+            for (int i = 0; i < bandDropdowns.Count; i++)
+            {
+                TMP_Dropdown dropdown = bandDropdowns[i];
+                if (dropdown == null)
+                    continue;
+
+                int bandType = bandDropdownTypes[i];
+                int selectedBand;
+
+                switch (bandType)
+                {
+                    case 2:
+                        selectedBand = textureBands[textureIndex].y;
+                        break;
+                    case 3:
+                        selectedBand = textureBands[textureIndex].z;
+                        break;
+                    default: // Types 0 and 1 use x.
+                        selectedBand = textureBands[textureIndex].x;
+                        break;
+                }
+
+                dropdown.ClearOptions();
+                dropdown.AddOptions(new List<string>(currentNames));
+
+                if (currentNames.Count > 0)
+                {
+                    dropdown.SetValueWithoutNotify(
+                        Mathf.Clamp(selectedBand, 0, currentNames.Count - 1)
+                    );
+                }
+
+                dropdown.RefreshShownValue();
+            }
+        }
+
+        private void BandPicker(Transform parent, string bandName, int bandType, float bandLabelWidth)
         {
             GameObject bandPicker = CreateUIObject("BandPicker", parent);
             HorizontalLayoutGroup horizontalLayout = bandPicker.AddComponent<HorizontalLayoutGroup>();  
@@ -659,7 +711,47 @@ namespace ProceduralMeshes {
             labelLayout.flexibleWidth = 0f;
             labelLayout.preferredHeight = 30f;      
 
-            TMP_Dropdown bandDropdown = CreateDropdown(bandPicker.transform, textureBandNames[textureIndex], 30f,textureBands[textureIndex][bandType>0 ? bandType-1 : bandType]);
+            TMP_Dropdown bandDropdown = CreateDropdown(bandPicker.transform, textureBandNames[textureIndex], 30f,textureBands[textureIndex][bandType>0 ? bandType-1 : bandType], false);
+            
+            bandDropdowns.Add(bandDropdown);
+            bandDropdownTypes.Add(bandType);
+            
+            const float bandDropdownWidth = 220f;
+
+            LayoutElement bandDropdownLayout =
+                bandDropdown.GetComponent<LayoutElement>();
+
+            bandDropdownLayout.minWidth = bandDropdownWidth;
+            bandDropdownLayout.preferredWidth = bandDropdownWidth;
+            bandDropdownLayout.flexibleWidth = 0f;
+
+            RectTransform bandDropdownRect =
+                bandDropdown.transform as RectTransform;
+
+            bandDropdownRect.SetSizeWithCurrentAnchors(
+                RectTransform.Axis.Horizontal,
+                bandDropdownWidth
+            );
+
+            if (bandDropdown.template != null)
+            {
+                bandDropdown.template.SetSizeWithCurrentAnchors(
+                    RectTransform.Axis.Horizontal,
+                    bandDropdownWidth
+                );
+
+                RectTransform contentRect =
+                    bandDropdown.template.Find("Viewport/Content") as RectTransform;
+
+                if (contentRect != null)
+                {
+                    contentRect.SetSizeWithCurrentAnchors(
+                        RectTransform.Axis.Horizontal,
+                        bandDropdownWidth
+                    );
+                }
+            }
+            
             bandDropdown.onValueChanged.AddListener((int selectedIndex) =>
             {
                 PickBand(selectedIndex, bandType);
@@ -811,7 +903,6 @@ namespace ProceduralMeshes {
                 multiBandBlueMinValue = inputMin;
                 multiBandBlueMaxValue = inputMax;                
             }
-            return bandDropdown;
         }
 
         private void PickBand(int bandIndex, int bandType)
@@ -888,18 +979,18 @@ namespace ProceduralMeshes {
 
             if (modeName == "Singleband grey")
             {
-                singleBandDropdown = BandPicker(modePanel.transform, "Grey",0, 105f);
+                BandPicker(modePanel.transform, "Grey",0, 105f);
             }
             else if (modeName == "Singleband pseudocolor")
             {
-                singleBandDropdown = BandPicker(modePanel.transform, "Pseudocolor",0, 200f);
+                BandPicker(modePanel.transform, "Pseudocolor",0, 200f);
                 CreatePseudocolorManagementArea(modePanel.transform);
             }
             else if (modeName == "Multiband color")
             {
-                multiBandDropdownRed = BandPicker(modePanel.transform, "Red",1, 120f);
-                multiBandDropdownGreen = BandPicker(modePanel.transform, "Green",2, 120f);
-                multiBandDropdownBlue = BandPicker(modePanel.transform, "Blue",3, 120f);
+                BandPicker(modePanel.transform, "Red",1, 120f);
+                BandPicker(modePanel.transform, "Green",2, 120f);
+                BandPicker(modePanel.transform, "Blue",3, 120f);
             }
 
             return modePanel;
@@ -1041,6 +1132,7 @@ namespace ProceduralMeshes {
                 new List<string>(availablePseudocolorNames),
                 48f,
                 texturePseudocolorIndexes[textureIndex],
+                false,
                 useImages: true
             );
 
@@ -1467,6 +1559,7 @@ namespace ProceduralMeshes {
 
         private void SetVisibleDisplayMode(int selectedIndex)
         {
+
             if (displayModePanels == null ||
                 selectedIndex < 0 ||
                 selectedIndex >= displayModePanels.Length)
@@ -1478,33 +1571,18 @@ namespace ProceduralMeshes {
             RectTransform selectedPanel =
                 displayModePanels[selectedIndex].GetComponent<RectTransform>();
 
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(selectedPanel);
-
-
-            stackLayout.preferredHeight =
-                LayoutUtility.GetPreferredHeight(selectedPanel);
-
-            RectTransform stackParent =
-                stackLayout.transform.parent as RectTransform;
-
-            if (stackParent != null)
-                LayoutRebuilder.MarkLayoutForRebuild(stackParent);
-
-            LayoutRebuilder.MarkLayoutForRebuild(panelRect);
-
             int oldIndex = textureDisplayModes[textureIndex];
             textureDisplayModes[textureIndex] = selectedIndex;
- 
+
             if (textureDisplayModes[textureIndex] == 1 || oldIndex == 1)
             {
                 CheckForTransparencyInPseudocolor();
             }
 
-            if (selectedIndex == 0)
+            if (selectedIndex <= 1)
             {
                 textureBands[textureIndex] = new int3(textureBands[textureIndex].x, textureBands[textureIndex].x, textureBands[textureIndex].x);
-                singleBandDropdown.value = textureBands[textureIndex].x;
+                bandDropdowns[selectedIndex].value = textureBands[textureIndex].x;
                 singleBandMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
                 .ToString(CultureInfo.InvariantCulture);
                 singleBandMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
@@ -1512,9 +1590,9 @@ namespace ProceduralMeshes {
             }
             else if (selectedIndex == 2)
             {
-                multiBandDropdownRed.value = textureBands[textureIndex].x;
-                multiBandDropdownGreen.value = textureBands[textureIndex].y;
-                multiBandDropdownBlue.value = textureBands[textureIndex].z;
+                bandDropdowns[2].value = textureBands[textureIndex].x;
+                bandDropdowns[3].value = textureBands[textureIndex].y;
+                bandDropdowns[4].value = textureBands[textureIndex].z;
                 multiBandRedMinValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x
                 .ToString(CultureInfo.InvariantCulture);
                 multiBandRedMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y
@@ -1528,6 +1606,20 @@ namespace ProceduralMeshes {
                 multiBandBlueMaxValue.text = textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y
                 .ToString(CultureInfo.InvariantCulture);
             }
+
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(selectedPanel);
+
+            stackLayout.preferredHeight =
+                LayoutUtility.GetPreferredHeight(selectedPanel);
+
+            RectTransform stackParent =
+                stackLayout.transform.parent as RectTransform;
+
+            if (stackParent != null)
+                LayoutRebuilder.MarkLayoutForRebuild(stackParent);
+
+            LayoutRebuilder.MarkLayoutForRebuild(panelRect);
             layerController.UpdateThumbnailImage(textureIndex);
             layerController.textureInfoChanged = true;
         }
