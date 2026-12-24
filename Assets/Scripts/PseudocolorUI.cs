@@ -1218,9 +1218,6 @@ namespace ProceduralMeshes {
                 row.transform
             );
 
-            input.contentType = InputField.ContentType.IntegerNumber; //Change this to HTML string
-            input.characterLimit = 0;
-
             LayoutElement inputLayout =
                 input.gameObject.AddComponent<LayoutElement>();
 

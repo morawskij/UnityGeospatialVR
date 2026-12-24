@@ -41,6 +41,7 @@ namespace ProceduralMeshes {
 		GameObject textureGenerationWarningUI;
 
 		public Texture2D resizeCursor;
+		public Texture2D resizeCursor90;
 		public Texture2D grabCursor;
 		public Texture2D dragCursor;
 		int oldDeepestLevel = 0;
@@ -163,6 +164,7 @@ namespace ProceduralMeshes {
 				overallScaleFactor,
 				mainCamera,
 				resizeCursor,
+				resizeCursor90,
 				grabCursor,
 				dragCursor,
 				iconTextures, 
@@ -206,7 +208,6 @@ namespace ProceduralMeshes {
 			// Add GraphicRaycaster
 			canvasObject.AddComponent<GraphicRaycaster>();
 
-			// Add LayerControllerUI
 			VerticalExaggerationUI settingsUI =
 				canvasObject.AddComponent<VerticalExaggerationUI>();
 

@@ -53,6 +53,7 @@ namespace ProceduralMeshes {
         InputField multiBandBlueMaxValue;
         Button modifyButton;
         PseudocolorUI pseudocolorUI;
+        BandRenameUI bandRenameUI;
         public Text headerName;
         private static readonly string[] displayModeNames =
         {
@@ -67,11 +68,12 @@ namespace ProceduralMeshes {
         private List<Texture2D> colorRampPreviewTexturesNonContinuous;       
 
         public Texture2D resizeCursor; 
+        public Texture2D resizeCursor90; 
         private const float ResizeHandleWidth = 10f;  
         private float minimumPanelWidth;      
 
         private GameObject[] displayModePanels;
-        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<List<string>> textureBandNames, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, LayerControllerUI layerController)
+        public void Initialize(int textureIndex, List<string> textureNames, List<int3> textureBands, List<int> textureNumberOfBands, List<int> textureDisplayModes, List<int> textureOffsets, List<int> textureGains, List<List<int2>> textureBandRangeValues, List<bool> texturePseudocolorContinuous, List<int> texturePseudocolorIndexes, List<string> availablePseudocolorNames, List<List<Color>> availablePseudocolorSteps, List<List<float>> availablePseudoColorStepPositions, List<List<string>> textureBandNames, List<bool> pseudocolorVisibilityToggles, Texture2D resizeCursor, Texture2D resizeCursor90, LayerControllerUI layerController)
         {
             this.textureIndex = textureIndex;
             this.textureNames = textureNames;
@@ -90,12 +92,43 @@ namespace ProceduralMeshes {
             this.textureBandNames = textureBandNames;
             this.pseudocolorVisibilityToggles = pseudocolorVisibilityToggles;
             this.resizeCursor = resizeCursor;
+            this.resizeCursor90 = resizeCursor90;
             this.colorRampPreviewSprites = new List<Sprite>();
             this.colorRampPreviewTextures = new List<Texture2D>();
             this.colorRampPreviewSpritesNonContinuous = new List<Sprite>();
             this.colorRampPreviewTexturesNonContinuous = new List<Texture2D>();
             GenerateUI();
         }
+
+		public void CreateBandRenameUI()
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Band_Rename");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 12;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			bandRenameUI =
+				canvasObject.AddComponent<BandRenameUI>();
+
+			// Initialize it with your project data
+			bandRenameUI.Initialize(textureIndex, textureNames, textureBandNames, textureNumberOfBands[textureIndex], resizeCursor, resizeCursor90, this);
+		}
 
         public void GenerateUI()
         {
@@ -176,7 +209,6 @@ namespace ProceduralMeshes {
             panelSizeFitter.verticalFit =
                 ContentSizeFitter.FitMode.PreferredSize;
 
-            // Stacked layout for texture display
             CreateConfigurePanel(panel.transform);
         }
 
@@ -372,7 +404,7 @@ namespace ProceduralMeshes {
 
             customBandNamesButton.onClick.AddListener(() => 
             {
-                return;
+                CreateBandRenameUI();
             }
             );
             return  row;
@@ -2084,7 +2116,5 @@ namespace ProceduralMeshes {
                 Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
             }
         }    
-
-
     }
 }
