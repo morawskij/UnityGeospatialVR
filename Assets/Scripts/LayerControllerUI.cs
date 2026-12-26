@@ -1031,7 +1031,6 @@ public class LayerControllerUI : MonoBehaviour
         }
     private Sprite DrawThumbnailImage(int textureIndex)
         {
-
             float2 valueRangeRed = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].x].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].x].y/255f);
             float2 valueRangeGreen = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].y].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].y].y/255f);
             float2 valueRangeBlue = new float2 (textureBandRangeValues[textureIndex][textureBands[textureIndex].z].x/255f, textureBandRangeValues[textureIndex][textureBands[textureIndex].z].y/255f);

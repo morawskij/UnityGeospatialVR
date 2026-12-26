@@ -21,17 +21,17 @@ namespace ProceduralMeshes {
 		public List<int4> tileRanges;
 
 		public string projectName = "Antarctica";
-		public float VE = 1f;
+		public float VE;
 
-        public float speedFactor = 1f;
+        public float speedFactor;
         public float verticalShift = 0f;
         public bool withRespectToZero = false;
-        public float maxVE = 100f;
+        public float maxVE;
         public int maxZoomLevel;
 		public int maxMaxZoomLevel;
 
 		public List<int> textureOrder;
-		public List<float> textureOpacities;
+		public List<float> textureOpacities = new List<float>();
 		[SerializeField] ExternalElevationLoader elevationLoader;
 
 		NativeArray<float> roughTopography;
@@ -65,16 +65,16 @@ namespace ProceduralMeshes {
 		bool regenerationRequested;
 		bool generationInProgress;
         List<int> texturePyramidLevels;
-	    List<bool> textureVisibilityToggles;
-	    List<bool> trueVisibilityToggles;
+	    List<bool> textureVisibilityToggles = new List<bool>();
+	    List<bool> trueVisibilityToggles = new List<bool>();
         List<string> textureNames;
 		List<float4> textureScopes;
 		List<float3> textureCenters;
         List<int> textureNumberOfBands;
 		List<int> textureDisplayModes = new List<int>();
         public List<int3> textureBands;
-		public List<int> textureOffsets;
-		public List<int> textureGains;	
+		public List<int> textureOffsets = new List<int>();
+		public List<int> textureGains = new List<int>();	
 		public List<string> availablePseudocolorNames = new List<string> {"Greyscale", "Viridis", "Plasma", "Inferno", "Blue-White-Red"};
 		public List<List<Color>> availablePseudocolorSteps =  new List<List<Color>>  {
 				new List<Color> { new Color(0f,0f,0f,1f), new Color(1f,1f,1f,1f)},
@@ -106,8 +106,7 @@ namespace ProceduralMeshes {
 			oldProjectName = projectName;
 			elevationInfo = new ElevationMetadata();
 			texturesInfo = new AllTexturesMetadata();
-			LoadProjectMetadata();
-			mainCamera.transform.position = new Vector3(5f,20f,-18f)*overallScaleFactor/128f;
+			LoadProjectMetadata(1);
 			cameraPosition = mainCamera.transform.position;
 			cameraRotation = mainCamera.transform.rotation;
 		}
@@ -207,12 +206,10 @@ namespace ProceduralMeshes {
                         $"project_metadata_{versionNumber}.json"
                     );
 
-			var textureNumberOfBandsJson = new JArray();
 			var textureOrderJson = new JArray();
 			var textureOpacitiesJson = new JArray();
 			var textureVisibilityTogglesJson = new JArray();
 			var trueVisibilityTogglesJson = new JArray();
-			var textureNamesJson = new JArray();
 			var textureDisplayModesJson = new JArray();
 			var textureBandsJson = new JArray();
 			var textureOffsetsJson = new JArray();
@@ -225,11 +222,9 @@ namespace ProceduralMeshes {
 			for (int i = 0; i < numberOfTextures; i++)
 			{
 				textureOrderJson.Add(textureOrder[i]);
-				textureNumberOfBandsJson.Add(textureNumberOfBands[i]);
 				textureOpacitiesJson.Add(textureOpacities[i]);
 				textureVisibilityTogglesJson.Add(textureVisibilityToggles[i]);
 				trueVisibilityTogglesJson.Add(trueVisibilityToggles[i]);
-				textureNamesJson.Add(textureNames[i]);
 				textureDisplayModesJson.Add(textureDisplayModes[i]);
 				textureBandsJson.Add(textureBands[i].x);
 				textureBandsJson.Add(textureBands[i].y);
@@ -281,17 +276,13 @@ namespace ProceduralMeshes {
 				["speedFactor"] = speedFactor,
 				["VE"] = VE,
 				["verticalShift"] = verticalShift,
-				["projectName"] = projectName,
 				["withRespectToZero"] = withRespectToZero,
 				["maxVE"] = maxVE,
 				["maxZoomLevel"] = maxZoomLevel,
-				["maxMaxZoomLevel"] = maxMaxZoomLevel,
 				["textureOrder"] = textureOrderJson,
-				["textureNumberOfBands"] = textureNumberOfBandsJson,
 				["textureOpacities"] = textureOpacitiesJson,
 				["textureVisibilityToggles"] = textureVisibilityTogglesJson,
 				["trueVisibilityToggles"] = trueVisibilityTogglesJson,
-				["textureNames"] = textureNamesJson,
 				["textureDisplayModes"] = textureDisplayModesJson,
 				["textureBands"] = textureBandsJson,
 				["textureOffsets"] = textureOffsetsJson,
@@ -316,6 +307,454 @@ namespace ProceduralMeshes {
 				Debug.LogError($"Could not save project to '{path}': {exception}");
 			}			
 		}
+
+		private void LoadProjectMetadata(int versionNumber)
+		{
+			elevationInfo.LoadMetadata(Path.Combine("Projects", projectName,"dem_metadata.json"));
+			texturesInfo.LoadMetadataFolder(projectName);
+			DEMwidth = elevationInfo.width;
+			DEMheight = elevationInfo.height;
+			midH = elevationInfo.mid_h;
+			elevationLoader = new ExternalElevationLoader();
+			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
+			hRange = elevationInfo.h_range;
+			pyramidLevels = elevationInfo.pyramid_levels;
+			texturePyramidLevels = texturesInfo.pyramidLevels;
+			textureNames = texturesInfo.textureNames;
+			textureScopes = texturesInfo.textureScopes;
+			textureNumberOfBands = texturesInfo.numberOfBands;
+			numberOfTextures = texturesInfo.numberOfTextures;
+			levelRanges = texturesInfo.levelRanges;
+			coverageMatrix = texturesInfo.coverageMatrix;
+
+			maxMaxZoomLevel = pyramidLevels-1;
+			if (texturePyramidLevels != null) {
+				foreach (int textureLevel in texturePyramidLevels) {
+					maxMaxZoomLevel = Math.Max(maxMaxZoomLevel, textureLevel-1);
+				}
+			}
+
+			string path = Path.Combine(
+                        "Projects",
+                        projectName,
+                        $"project_metadata_{versionNumber}.json"
+                    );			
+
+			bool fileReadFailure = false;
+			JObject fileJson = default;
+
+			try
+			{
+				fileJson = JObject.Parse(File.ReadAllText(path));
+			}
+			catch
+			{
+				fileJson = null;
+				fileReadFailure = true;		
+			}
+
+			if (fileReadFailure || !TryReadFiniteFloat(fileJson["speedFactor"], out float sF))
+			{
+				speedFactor = 1f;	
+			}
+			else
+			{
+				speedFactor = sF;
+			}
+			if (fileReadFailure || !TryReadFiniteFloat(fileJson["VE"], out float JVE))
+			{
+				VE = 1f;	
+			}
+			else
+			{
+				VE = JVE;
+			}
+			if (fileReadFailure || fileJson["withRespectToZero"]?.Type != JTokenType.Boolean)
+			{
+				withRespectToZero = false;
+			}
+			else
+			{
+				withRespectToZero = fileJson["withRespectToZero"].Value<bool>();
+			}
+			if (fileReadFailure || withRespectToZero || !TryReadFiniteFloat(fileJson["verticalShift"], out float JvS))
+			{
+				verticalShift = 0f;
+			}
+			else
+			{
+				verticalShift = JvS;		
+			}
+			if (fileReadFailure || !TryReadFiniteFloat(fileJson["maxVE"], out float JmVE))
+			{
+				maxVE = 100f;	
+			}
+			else
+			{
+				maxVE = JmVE;
+			}
+			if (fileReadFailure || fileJson["maxZoomLevel"]?.Type != JTokenType.Integer)
+			{
+				maxZoomLevel = maxMaxZoomLevel;
+			}
+			else
+			{
+				maxZoomLevel = fileJson["maxZoomLevel"].Value<int>();
+			}
+
+			maximumDescentLevel = maxZoomLevel + 1;
+			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
+			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
+			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
+			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
+
+			textureOrder = Enumerable.Range(0, numberOfTextures).ToList();
+
+			if (!fileReadFailure &&
+				fileJson?["textureOrder"] is JArray textureOrderArray &&
+				textureOrderArray.Count == numberOfTextures)
+			{
+				var parsedOrder = new List<int>(numberOfTextures);
+				bool valid = true;
+
+				foreach (JToken token in textureOrderArray)
+				{
+					if (token.Type != JTokenType.Integer ||
+						!int.TryParse(token.ToString(), out int value) ||
+						value < 0 ||
+						value >= numberOfTextures)
+					{
+						valid = false;
+						break;
+					}
+
+					parsedOrder.Add(value);
+				}
+
+				if (valid && parsedOrder.Distinct().Count() == numberOfTextures)
+				{
+					textureOrder = parsedOrder;
+				}
+			}
+
+			if (fileReadFailure ||	fileJson?["textureOpacities"] is not JArray textureOpacitiesArray)
+			{
+				textureOpacities.AddRange(Enumerable.Repeat(1f, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(textureOpacitiesArray.Count, numberOfTextures); i++)
+				{
+					textureOpacities.Add(textureOpacitiesArray[i].Value<float>());
+				}
+				for (int i = 0; i < numberOfTextures-textureOpacitiesArray.Count; i++)
+				{
+					textureOpacities.Add(1f);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureVisibilityToggles"] is not JArray textureVisibilityTogglesArray)
+			{
+				textureVisibilityToggles.AddRange(Enumerable.Repeat(true, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(textureVisibilityTogglesArray.Count, numberOfTextures); i++)
+				{
+					textureVisibilityToggles.Add(textureVisibilityTogglesArray[i].Value<bool>());
+				}
+				for (int i = 0; i < numberOfTextures-textureVisibilityTogglesArray.Count; i++)
+				{
+					textureVisibilityToggles.Add(true);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["trueVisibilityToggles"] is not JArray trueVisibilityTogglesArray)
+			{
+				trueVisibilityToggles.AddRange(Enumerable.Repeat(true, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(trueVisibilityTogglesArray.Count, numberOfTextures); i++)
+				{
+					trueVisibilityToggles.Add(trueVisibilityTogglesArray[i].Value<bool>());
+				}
+				for (int i = 0; i < numberOfTextures-trueVisibilityTogglesArray.Count; i++)
+				{
+					trueVisibilityToggles.Add(true);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureDisplayModes"] is not JArray textureDisplayModesArray)
+			{
+				textureDisplayModes.AddRange(Enumerable.Repeat(0, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(textureDisplayModesArray.Count, numberOfTextures); i++)
+				{
+					textureDisplayModes.Add(textureDisplayModesArray[i].Value<int>());
+				}
+				for (int i = 0; i < numberOfTextures-textureDisplayModesArray.Count; i++)
+				{
+					textureDisplayModes.Add(0);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureBands"] is not JArray textureBandsArray)
+			{
+				for (int i = 0; i < numberOfTextures; i++)
+				{
+					textureBands.Add(textureNumberOfBands[i] > 2 ? new int3(0,1,2) : new int3(0,0,0));
+				}	
+			}
+			else
+			{
+				int texturesTakenCareOf = (int)(textureBandsArray.Count/3);
+				for (int i = 0; i < Math.Min(texturesTakenCareOf, numberOfTextures); i++)
+				{
+					textureBands.Add(new int3(textureBandsArray[3*i].Value<int>(),textureBandsArray[3*i+1].Value<int>(),textureBandsArray[3*i+2].Value<int>()));
+				}
+				for (int i = 0; i < numberOfTextures-texturesTakenCareOf; i++)
+				{
+					textureBands.Add(textureNumberOfBands[i+texturesTakenCareOf] > 2 ? new int3(0,1,2) : new int3(0,0,0));
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureOffsets"] is not JArray textureOffsetsArray)
+			{
+				textureOffsets.AddRange(Enumerable.Repeat(0, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(textureOffsetsArray.Count, numberOfTextures); i++)
+				{
+					textureOffsets.Add(textureOffsetsArray[i].Value<int>());
+				}
+				for (int i = 0; i < numberOfTextures-textureOffsetsArray.Count; i++)
+				{
+					textureOffsets.Add(0);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureGains"] is not JArray textureGainsArray)
+			{
+				textureGains.AddRange(Enumerable.Repeat(0, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(textureGainsArray.Count, numberOfTextures); i++)
+				{
+					textureGains.Add(textureGainsArray[i].Value<int>());
+				}
+				for (int i = 0; i < numberOfTextures-textureGainsArray.Count; i++)
+				{
+					textureGains.Add(0);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["texturePseudocolorContinuous"] is not JArray texturePseudocolorContinuousArray)
+			{
+				texturePseudocolorContinuous.AddRange(Enumerable.Repeat(true, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(texturePseudocolorContinuousArray.Count, numberOfTextures); i++)
+				{
+					texturePseudocolorContinuous.Add(texturePseudocolorContinuousArray[i].Value<bool>());
+				}
+				for (int i = 0; i < numberOfTextures-texturePseudocolorContinuousArray.Count; i++)
+				{
+					texturePseudocolorContinuous.Add(true);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["texturePseudocolorIndexes"] is not JArray texturePseudocolorIndexesArray)
+			{
+				texturePseudocolorIndexes.AddRange(Enumerable.Repeat(0, numberOfTextures));
+			}
+			else
+			{
+				for (int i = 0; i < Math.Min(texturePseudocolorIndexesArray.Count, numberOfTextures); i++)
+				{
+					texturePseudocolorIndexes.Add(texturePseudocolorIndexesArray[i].Value<int>());
+				}
+				for (int i = 0; i < numberOfTextures-texturePseudocolorIndexesArray.Count; i++)
+				{
+					texturePseudocolorIndexes.Add(0);
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureBandNames"] is not JArray textureBandNamesArray)
+			{
+				for (int i = 0; i < numberOfTextures; i++)
+				{
+					textureBandNames.Add(new List<string>());
+					for (int j = 1; j<=textureNumberOfBands[i]; j++)
+					{
+						textureBandNames[i].Add($"Band {j}");
+					}					
+				}
+			}
+			else
+			{
+				int i = -1;
+				int j = 0;
+				while (j + textureNumberOfBands[i + 1] <= textureBandNamesArray.Count)
+				{
+					i++;
+					textureBandNames.Add(new List<string>());
+					for (int k = 0; k<textureNumberOfBands[i]; k++)
+					{
+						textureBandNames[i].Add(textureBandNamesArray[j+k].Value<string>());
+					}	
+					j+=textureNumberOfBands[i];
+					if (i == numberOfTextures - 1)
+					{
+						break;
+					}
+				}
+				int casesHandled = textureBandNames.Count;
+				for (int l = 0; l < numberOfTextures - casesHandled; l++)
+				{
+					textureBandNames.Add(new List<string>());
+					for (int m = 1; m<=textureNumberOfBands[l+casesHandled]; m++)
+					{
+						textureBandNames[l+casesHandled].Add($"Band {m}");
+					}	
+				}				
+			}
+
+			if (fileReadFailure ||	fileJson?["textureBandRangeValues"] is not JArray textureBandRangeValuesArray)
+			{
+				for (int i = 0; i < numberOfTextures; i++)
+				{
+					textureBandRangeValues.Add(new List<int2>());
+					for (int j = 1; j<=textureNumberOfBands[i]; j++)
+					{
+						textureBandRangeValues[i].Add(new int2(0,255));
+					}					
+				}
+			}
+			else
+			{
+				int i = -1;
+				int j = 0;
+				while (j + textureNumberOfBands[i + 1]*2 <= textureBandRangeValuesArray.Count)
+				{
+					i++;
+					textureBandRangeValues.Add(new List<int2>());
+					for (int k = 0; k < textureNumberOfBands[i]; k++)
+					{
+						textureBandRangeValues[i].Add(new int2(textureBandRangeValuesArray[j+2*k].Value<int>(),textureBandRangeValuesArray[j+2*k+1].Value<int>()));
+					}
+					j+=2*textureNumberOfBands[i];
+					if (i == numberOfTextures - 1)
+					{
+						break;
+					}
+				}
+				int casesHandled = textureBandRangeValues.Count;
+				for (int l = 0; l < numberOfTextures - casesHandled; l++)
+				{
+					textureBandRangeValues.Add(new List<int2>());
+					for (int m = 1; m<=textureNumberOfBands[l+casesHandled]; m++)
+					{
+						textureBandRangeValues[l+casesHandled].Add(new int2(0,255));
+					}	
+				}				
+			}
+
+			int numberOfPseudocolors = default;
+
+			if (!fileReadFailure && fileJson["numberOfPseudocolors"]?.Type == JTokenType.Integer && fileJson?["numberOfPseudocolorSteps"] is JArray numberOfPseudocolorStepsArray && fileJson?["availablePseudocolorSteps"] is JArray availablePseudocolorStepsArray && fileJson?["availablePseudoColorStepPositions"] is JArray availablePseudocolorStepPositionsArray)
+			{
+				numberOfPseudocolors = fileJson["numberOfPseudocolors"].Value<int>();
+				if (numberOfPseudocolorStepsArray.Count == numberOfPseudocolors)
+				{
+					int totalStepCount = 0;
+					for (int i = 0; i < numberOfPseudocolors; i++)
+					{
+						totalStepCount += numberOfPseudocolorStepsArray[i].Value<int>();
+					}
+					if (availablePseudocolorStepsArray.Count == totalStepCount && availablePseudocolorStepPositionsArray.Count == totalStepCount)
+					{
+						List<List<Color>> tentativeNewPseudocolorSteps = new List<List<Color>>();
+						List<List<float>> tentativeNewPseudocolorStepPositions = new List<List<float>>();
+						int stepIterator = 0;
+						bool successfulPseudocolorInformationRetrieval = true;
+						for (int j = 0; j < numberOfPseudocolors; j++)
+						{
+							tentativeNewPseudocolorSteps.Add(new List<Color>());
+							tentativeNewPseudocolorStepPositions.Add(new List<float>());
+							for (int k = 0; k < numberOfPseudocolorStepsArray[j].Value<int>(); k++)
+							{
+								if (availablePseudocolorStepsArray[stepIterator] is not JObject colorJson ||
+									!TryReadFiniteFloat(colorJson["r"], out float r) ||
+									!TryReadFiniteFloat(colorJson["g"], out float g) ||
+									!TryReadFiniteFloat(colorJson["b"], out float b) ||
+									!TryReadFiniteFloat(colorJson["a"], out float a))
+								{
+									successfulPseudocolorInformationRetrieval = false;
+									break;
+								}
+								else
+								{
+									tentativeNewPseudocolorSteps[j].Add(new Color(r,g,b,a));									
+								}
+								tentativeNewPseudocolorStepPositions[j].Add(availablePseudocolorStepPositionsArray[stepIterator].Value<float>());
+								stepIterator++;
+								}
+							if (!successfulPseudocolorInformationRetrieval)
+							{
+								break;
+							}
+						}
+						if (successfulPseudocolorInformationRetrieval)
+						{
+							availablePseudocolorSteps = tentativeNewPseudocolorSteps;
+							availablePseudoColorStepPositions = tentativeNewPseudocolorStepPositions;											
+						}
+					}
+				}
+			}
+
+			if (fileReadFailure || fileJson["cameraPosition"] is not JArray cameraPositionArray)
+			{
+				mainCamera.transform.position = new Vector3(5f,20f,-18f)*overallScaleFactor/128f;		
+			}
+			else
+			{
+				mainCamera.transform.position = new Vector3(cameraPositionArray[0].Value<float>(),cameraPositionArray[1].Value<float>(),cameraPositionArray[2].Value<float>());
+			}
+			if (fileReadFailure || fileJson["cameraRotation"] is not JArray cameraRotationArray)
+			{
+				mainCamera.transform.rotation = mainCamera.transform.rotation = Quaternion.Euler(30f, 13f, 0f);			
+			}
+			else
+			{
+				mainCamera.transform.rotation = new Quaternion(cameraRotationArray[0].Value<float>(),cameraRotationArray[1].Value<float>(),cameraRotationArray[2].Value<float>(),cameraRotationArray[3].Value<float>());
+			}
+
+			textureCenters = DetermineTextureCenters();
+			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
+			settingsUiController = CreateSettingsUI();
+		}
+
+        private static bool TryReadFiniteFloat(JToken token, out float value)
+        {
+            value = 0f;
+
+            if (token == null ||
+                (token.Type != JTokenType.Float &&
+                token.Type != JTokenType.Integer))
+            {
+                return false;
+            }
+
+            value = token.Value<float>();
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
 
 		public GameObject CreateSettingsUI()
 		{
@@ -603,69 +1042,6 @@ namespace ProceduralMeshes {
 				roughTopography.Dispose();
 			}
 		}
-
-		void LoadProjectMetadata () {
-			elevationInfo.LoadMetadata(Path.Combine("Projects", projectName,"dem_metadata.json"));
-			texturesInfo.LoadMetadataFolder(projectName);
-			DEMwidth = elevationInfo.width;
-			DEMheight = elevationInfo.height;
-			midH = elevationInfo.mid_h;
-			elevationLoader = new ExternalElevationLoader();
-			roughTopography = elevationLoader.LoadTile(projectName,0,0,0,midH);
-			hRange = elevationInfo.h_range;
-			pyramidLevels = elevationInfo.pyramid_levels;
-			texturePyramidLevels = texturesInfo.pyramidLevels;
-			textureNames = texturesInfo.textureNames;
-			textureScopes = texturesInfo.textureScopes;
-			textureNumberOfBands = texturesInfo.numberOfBands;
-			numberOfTextures = texturesInfo.numberOfTextures;
-			textureVisibilityToggles = new List<bool>();
-			textureVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
-			trueVisibilityToggles = new List<bool>();
-			trueVisibilityToggles.AddRange(Enumerable.Repeat(true,numberOfTextures));
-			for (int i=0; i<numberOfTextures; i++)
-			{
-				if (textureNumberOfBands[i] > 2)
-				{
-					textureBands.Add(new int3(0,1,2));		
-					textureDisplayModes.Add(2);			
-				}
-				else
-				{
-					textureBands.Add(new int3(0,0,0));		
-					textureDisplayModes.Add(0);			
-				}
-				textureOffsets.Add(0);
-				textureGains.Add(0);
-				textureBandRangeValues.Add(new List<int2> (Enumerable.Repeat(new int2(0,255),textureNumberOfBands[i])));
-				texturePseudocolorContinuous.Add(true);
-				texturePseudocolorIndexes.Add(0);
-				textureBandNames.Add(new List<string>());
-				for (int j = 1; j<=textureNumberOfBands[i]; j++)
-				{
-					textureBandNames[i].Add($"Band {j}");
-				}
-			}
-
-			levelRanges = texturesInfo.levelRanges;
-			coverageMatrix = texturesInfo.coverageMatrix;
-			maximumDescentLevel = pyramidLevels;
-			if (texturePyramidLevels != null) {
-				foreach (int textureLevel in texturePyramidLevels) {
-					maximumDescentLevel = Math.Max(maximumDescentLevel, textureLevel);
-				}
-			}
-			maxZoomLevel = maximumDescentLevel-1;
-			maxMaxZoomLevel = maxMaxZoomLevel;
-			texturesMoreDetailedThanTopography = maximumDescentLevel > pyramidLevels;
-			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
-			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
-			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
-			textureCenters = DetermineTextureCenters();
-			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
-			settingsUiController = CreateSettingsUI();
-		}
-
 		public struct TileID {
 		    public int level;
 			public int x;
