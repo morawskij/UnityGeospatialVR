@@ -21,6 +21,7 @@ namespace ProceduralMeshes {
 		public List<int4> tileRanges;
 
 		public string projectName = "Antarctica";
+		public int projectVersion;
 		public float VE;
 
         public float speedFactor;
@@ -41,6 +42,7 @@ namespace ProceduralMeshes {
 		GameObject uiController;
 		GameObject settingsUiController;
 		GameObject textureGenerationWarningUI;
+		GameObject welcomePanelUI;
 
 		public Texture2D resizeCursor;
 		public Texture2D resizeCursor90;
@@ -48,10 +50,11 @@ namespace ProceduralMeshes {
 		public Texture2D dragCursor;
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
-		string oldProjectName;
 		public List<bool> coverageMatrix;
 		public List<int4> levelRanges;
 		public List<int4> oldTileRanges = new List<int4>();		
+
+		bool metadataLoaded = false;
 
 		int DEMwidth;
 		int DEMheight;
@@ -101,17 +104,13 @@ namespace ProceduralMeshes {
 
 		public List<Texture2D> iconTextures;
 
-		void Awake () {
+		void Start()
+		{
 			oldTileRanges.Add(new int4(0,0,0,0));
-			oldProjectName = projectName;
 			elevationInfo = new ElevationMetadata();
-			texturesInfo = new AllTexturesMetadata();
-			LoadProjectMetadata(1);
-			cameraPosition = mainCamera.transform.position;
-			cameraRotation = mainCamera.transform.rotation;
+			texturesInfo = new AllTexturesMetadata();		
+			welcomePanelUI = CreateWelcomePanelUI();	
 		}
-
-		void Start () => regenerationRequested = true;
 
 		public GameObject CreateLayerUI(
 			string projectName,
@@ -308,8 +307,10 @@ namespace ProceduralMeshes {
 			}			
 		}
 
-		private void LoadProjectMetadata(int versionNumber)
+		public void LoadProjectMetadata(int versionNumber)
 		{
+			Destroy(welcomePanelUI);
+			projectVersion = versionNumber;
 			elevationInfo.LoadMetadata(Path.Combine("Projects", projectName,"dem_metadata.json"));
 			texturesInfo.LoadMetadataFolder(projectName);
 			DEMwidth = elevationInfo.width;
@@ -736,9 +737,14 @@ namespace ProceduralMeshes {
 				mainCamera.transform.rotation = new Quaternion(cameraRotationArray[0].Value<float>(),cameraRotationArray[1].Value<float>(),cameraRotationArray[2].Value<float>(),cameraRotationArray[3].Value<float>());
 			}
 
+			cameraPosition = mainCamera.transform.position;
+			cameraRotation = mainCamera.transform.rotation;
+
 			textureCenters = DetermineTextureCenters();
 			uiController = CreateLayerUI(projectName, textureOrder, textureVisibilityToggles, textureOpacities, textureNames, coverageMatrix, numberOfTextures, mainCamera);
 			settingsUiController = CreateSettingsUI();
+			metadataLoaded = true;
+			regenerationRequested = true;
 		}
 
         private static bool TryReadFiniteFloat(JToken token, out float value)
@@ -755,6 +761,38 @@ namespace ProceduralMeshes {
             value = token.Value<float>();
             return !float.IsNaN(value) && !float.IsInfinity(value);
         }
+
+		public GameObject CreateWelcomePanelUI()
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Welcome");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 10;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			WelcomePanelUI welcomeUI =
+				canvasObject.AddComponent<WelcomePanelUI>();
+
+			// Initialize it with your project data
+			welcomeUI.Initialize(this);
+
+			return canvasObject;
+		}
 
 		public GameObject CreateSettingsUI()
 		{
@@ -822,6 +860,8 @@ namespace ProceduralMeshes {
 
 
 		void Update () {
+			if (!metadataLoaded)
+				return;
 			if (settingsUiController.GetComponent<VerticalExaggerationUI>().ReportVEChanged())
 			{
 				VE = settingsUiController.GetComponent<VerticalExaggerationUI>().GetVEValue();

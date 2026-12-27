@@ -559,7 +559,7 @@ namespace ProceduralMeshes {
                 RectTransform templateRect = dropdown.template;
                 templateRect.SetSizeWithCurrentAnchors(
                     RectTransform.Axis.Vertical,
-                    displayModeNames.Length * optionHeight
+                    options.Count * optionHeight
                 );
 
                 templateRect.SetSizeWithCurrentAnchors(

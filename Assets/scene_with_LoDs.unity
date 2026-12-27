@@ -743,12 +743,14 @@ MonoBehaviour:
     z: 2
     w: 2
   projectName: Chuntiva
+  projectVersion: 0
   VE: 1
   speedFactor: 1
   verticalShift: 0
   withRespectToZero: 0
   maxVE: 100
   maxZoomLevel: 0
+  maxMaxZoomLevel: 0
   textureOrder: 00000000010000000200000003000000
   textureOpacities:
   - 1
