@@ -90,7 +90,6 @@ public class LayerControllerUI : MonoBehaviour
         this.visibilityToggles = visibilityToggles;
         this.trueVisibilityToggles = trueVisibilityToggles;
         this.obscurationVisibilityToggles = new List<bool>(visibilityToggles);
-        this.pseudocolorVisibilityToggles = new List<bool>(visibilityToggles);
         this.textureOpacities = textureOpacities;
         this.textureNames = textureNames;
         this.textureScopes = textureScopes;
@@ -103,7 +102,6 @@ public class LayerControllerUI : MonoBehaviour
         this.numberOfTextures = numberOfTextures;
         this.VE = VE;
         this.overallScaleFactor = overallScaleFactor;
-        DetermineObscurationWithoutPriorKnowledge();
         this.resizeCursor = resizeCursor;
         this.resizeCursor90 = resizeCursor90;
         this.grabCursor = grabCursor;  
@@ -121,7 +119,34 @@ public class LayerControllerUI : MonoBehaviour
         this.texturePseudocolorContinuous = texturePseudocolorContinuous;
         this.texturePseudocolorIndexes = texturePseudocolorIndexes;
         this.textureBandNames = textureBandNames;
+        this.pseudocolorVisibilityToggles = new List<bool>();
+        for (int i = 0; i< numberOfTextures; i++)
+            {
+                this.pseudocolorVisibilityToggles.Add(DetermineTransparencyFlag(i));
+            }
+        DetermineObscurationWithoutPriorKnowledge();
         GenerateUI();
+    }
+
+    private bool DetermineTransparencyFlag(int textureIndex)
+    {
+        if (textureDisplayModes[textureIndex] != 1)
+        {
+            return true;
+        }
+        else
+        {
+            bool newFlag = true;
+            for (int i = 0; i < availablePseudocolorSteps[texturePseudocolorIndexes[textureIndex]].Count; i++)
+            {
+                newFlag = newFlag && availablePseudocolorSteps[texturePseudocolorIndexes[textureIndex]][i].a >= 1f;
+                if (!newFlag)
+                {
+                    break;
+                }
+            }
+            return newFlag;                 
+        }         
     }
 
     public void DetermineObscurationWithoutPriorKnowledge()
