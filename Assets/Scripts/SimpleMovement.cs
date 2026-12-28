@@ -28,6 +28,8 @@ namespace ProceduralMeshes {
         private bool movementSpeedCorrected = false;
         private UnityEngine.UI.Image screenshotFlash;
         private Coroutine screenshotFlashRoutine;
+        private GameObject screenshotInfoUI;
+        private int remainingScreenshotInfoLifetime;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
@@ -74,6 +76,14 @@ namespace ProceduralMeshes {
                 TakeScreenshot();
             }
 
+            if (screenshotInfoUI != null)
+            {
+                remainingScreenshotInfoLifetime--;
+                if (remainingScreenshotInfoLifetime <= 0)
+                {
+                    Destroy(screenshotInfoUI);
+                }
+            }
         }
 
         public void UpdateSpeedFactor(float newSpeedFactor)
@@ -99,7 +109,8 @@ namespace ProceduralMeshes {
                 StopCoroutine(screenshotFlashRoutine);
 
             screenshotFlashRoutine = StartCoroutine(ShowScreenshotFlash());
-
+            screenshotInfoUI = CreateScreenshotInformingUI(path);
+            remainingScreenshotInfoLifetime = 700;
         }
 
         private void CreateScreenshotFlash()
@@ -158,5 +169,38 @@ namespace ProceduralMeshes {
             screenshotFlash.color = Color.clear;
             screenshotFlashRoutine = null;
         }
+
+		public GameObject CreateScreenshotInformingUI(string path)
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Texture_Screenshot");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 10;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			SimplePanel infoPanel =
+				canvasObject.AddComponent<SimplePanel>();
+
+			// Initialize it with your project data
+			infoPanel.Initialize("ScreenshotInfoPanel", $"Screenshot saved to {path}", new Vector2(0.95f,0.05f), 900f);
+
+			return canvasObject;
+		}
+
     }
 }
