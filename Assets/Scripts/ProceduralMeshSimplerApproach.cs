@@ -205,6 +205,7 @@ namespace ProceduralMeshes {
                         $"project_metadata_{versionNumber}.json"
                     );
 
+			var textureNamesJson = new JArray();
 			var textureOrderJson = new JArray();
 			var textureOpacitiesJson = new JArray();
 			var textureVisibilityTogglesJson = new JArray();
@@ -220,6 +221,7 @@ namespace ProceduralMeshes {
 
 			for (int i = 0; i < numberOfTextures; i++)
 			{
+				textureNamesJson.Add(textureNames[i]);
 				textureOrderJson.Add(textureOrder[i]);
 				textureOpacitiesJson.Add(textureOpacities[i]);
 				textureVisibilityTogglesJson.Add(textureVisibilityToggles[i]);
@@ -278,6 +280,7 @@ namespace ProceduralMeshes {
 				["withRespectToZero"] = withRespectToZero,
 				["maxVE"] = maxVE,
 				["maxZoomLevel"] = maxZoomLevel,
+				["textureNames"] = textureNamesJson,
 				["textureOrder"] = textureOrderJson,
 				["textureOpacities"] = textureOpacitiesJson,
 				["textureVisibilityToggles"] = textureVisibilityTogglesJson,
@@ -321,7 +324,6 @@ namespace ProceduralMeshes {
 			hRange = elevationInfo.h_range;
 			pyramidLevels = elevationInfo.pyramid_levels;
 			texturePyramidLevels = texturesInfo.pyramidLevels;
-			textureNames = texturesInfo.textureNames;
 			textureScopes = texturesInfo.textureScopes;
 			textureNumberOfBands = texturesInfo.numberOfBands;
 			numberOfTextures = texturesInfo.numberOfTextures;
@@ -408,6 +410,7 @@ namespace ProceduralMeshes {
 			overallScaleFactor = Mathf.Pow(2,maximumDescentLevel-5);
 			verticalScaleFactor = overallScaleFactor / (Mathf.Pow(2,pyramidLevels+7)*elevationInfo.dem_resolution_x);
 			zScaleFactor = elevationInfo.dem_resolution_y / elevationInfo.dem_resolution_x;
+			mainCamera.GetComponent<SimpleMovement>().moveSensibility*=overallScaleFactor;
 
 			textureOrder = Enumerable.Range(0, numberOfTextures).ToList();
 
@@ -436,6 +439,23 @@ namespace ProceduralMeshes {
 				{
 					textureOrder = parsedOrder;
 				}
+			}
+
+			if (fileReadFailure ||	fileJson?["textureNames"] is not JArray textureNamesArray)
+			{
+				textureNames = texturesInfo.textureNames;
+			}
+			else
+			{
+				textureNames = new List<string>();
+				for (int i = 0; i < Math.Min(textureNamesArray.Count, numberOfTextures); i++)
+				{
+					textureNames.Add(textureNamesArray[i].Value<string>());
+				}
+				for (int i = 0; i < numberOfTextures-textureNamesArray.Count; i++)
+				{
+					textureNames.Add(texturesInfo.textureNames[i+textureNamesArray.Count]);
+				}				
 			}
 
 			if (fileReadFailure ||	fileJson?["textureOpacities"] is not JArray textureOpacitiesArray)

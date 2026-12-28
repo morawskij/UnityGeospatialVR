@@ -59,18 +59,6 @@ namespace ProceduralMeshes {
             {
                 return;
             }            
-            if (!movementSpeedCorrected)
-            {
-                try
-                {
-                    moveSensibility*=terrain.overallScaleFactor;
-                    movementSpeedCorrected = true;
-                }
-                catch
-                {
-                    return;
-                }
-            }
             moveInput = moveAction.ReadValue<Vector3>();
             transform.Translate(moveInput * (moveSensibility*speedFactor/Mathf.Pow(2,terrain.deepestLevel)), Space.Self);
             rotateX = rotateXAction.ReadValue<float>();

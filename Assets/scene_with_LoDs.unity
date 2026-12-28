@@ -751,12 +751,8 @@ MonoBehaviour:
   maxVE: 100
   maxZoomLevel: 0
   maxMaxZoomLevel: 0
-  textureOrder: 00000000010000000200000003000000
-  textureOpacities:
-  - 1
-  - 0.5
-  - 1
-  - 1
+  textureOrder: 
+  textureOpacities: []
   resizeCursor: {fileID: 2800000, guid: ecc9f83f9ccd2bd429812b09307868fa, type: 3}
   resizeCursor90: {fileID: 2800000, guid: 36d0d7672e268f8219e46ec6beb15020, type: 3}
   grabCursor: {fileID: 2800000, guid: 41c1b883111dfca89a746316a86d61f6, type: 3}
