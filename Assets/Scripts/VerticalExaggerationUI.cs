@@ -22,9 +22,12 @@ namespace ProceduralMeshes {
         public bool VEChanged = false;
         public bool SpeedChanged = true;
         public bool MaxZoomLevelChanged = false;
+        public int projectVersion;
+        public int projectNumberOfVersions;
         public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
         public Color headerColour = new Color(0.28f, 0.28f, 0.28f, 1f);
         public Color textColour = Color.white;
+        public ProceduralMeshSimplerApproach owner;
         private GameObject restorePanelButton;
         private RectTransform contentRect;
         private RectTransform panelRect;
@@ -32,8 +35,11 @@ namespace ProceduralMeshes {
         private InputField maxZoomLevelInput;
         private Button increaseMaxZoomButton;
         private Button decreaseMaxZoomButton;
+        private Text currentVersionText;
+        private GameObject branchingInfoUI;
+        private int remainingBranchingInfoLifetime;
 
-        public void Initialize (float VE, float speedFactor, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel)
+        public void Initialize (float VE, float speedFactor, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel, int projectVersion, int projectNumberOfVersions, ProceduralMeshSimplerApproach owner)
         {
             this.VE = VE;
             this.speedFactor = speedFactor;
@@ -41,7 +47,22 @@ namespace ProceduralMeshes {
             this.maxVE = maxVE;
             this.maxZoomLevel = maxZoomLevel;
             this.maximumDescentLevel = maximumDescentLevel-1;
+            this.projectVersion = projectVersion;
+            this.projectNumberOfVersions = projectNumberOfVersions;
+            this.owner = owner;
             GenerateUI();
+        }
+
+        public void Update()
+        {
+            if (branchingInfoUI != null)
+            {
+                remainingBranchingInfoLifetime--;
+                if (remainingBranchingInfoLifetime <= 0)
+                {
+                    Destroy(branchingInfoUI);
+                }
+            }
         }
 
         public bool ReportVEChanged()
@@ -345,6 +366,22 @@ namespace ProceduralMeshes {
             Text SpeedFactortext = CreateText("SpeedFactorLabel", settingsPanel.transform, "Camera speed adjustment", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
             Slider CameraSpeedFactorSlider = CreateSliderAndInputField(settingsPanel.transform, -1f, 1f, Mathf.Log10(speedFactor), false);            
             CreateMaxZoomLevelControlArea(settingsPanel.transform);
+
+            currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"Current project version: {projectVersion}", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+            Button versionBranchingButton = CreateIconButton(settingsPanel.transform, "Branch out to new version"); 
+            versionBranchingButton.onClick.AddListener(BranchOutToNewVersion);
+        }
+
+        private void BranchOutToNewVersion()
+        {
+            owner.SaveProjectMetadata(owner.projectVersion);
+            projectNumberOfVersions++;
+            branchingInfoUI = CreateBranchInformingUI(projectVersion, projectNumberOfVersions);
+            remainingBranchingInfoLifetime = 700;
+            owner.projectNumberOfVersions++;
+            owner.projectVersion = projectNumberOfVersions;
+            projectVersion = projectNumberOfVersions;
+            currentVersionText.text = $"Current project version: {projectVersion}";     
         }
 
         private void CreateMaxZoomLevelControlArea(Transform parent)
@@ -972,6 +1009,91 @@ namespace ProceduralMeshes {
             return obj;
         }
 
+        private Button CreateIconButton(
+            Transform parent,
+            string symbol)
+        {
+            GameObject buttonObject = CreateUIObject(
+                symbol,
+                parent
+            );
+
+            Image buttonBackground = buttonObject.AddComponent<Image>();
+            buttonBackground.color = new Color(0.1f, 0.1f, 0.8f, 1f);
+
+            Outline border = buttonObject.AddComponent<Outline>();
+            border.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            border.effectDistance = new Vector2(2f, 2f);
+            border.useGraphicAlpha = true;
+
+            Shadow shadow = buttonObject.AddComponent<Shadow>();
+            border.effectColor = new Color(0f, 0f, 0f, 1f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            shadow.useGraphicAlpha = true;
+
+            Button button =
+                buttonObject.AddComponent<Button>();
+
+            button.targetGraphic = buttonBackground;
+
+            LayoutElement layout =
+                buttonObject.AddComponent<LayoutElement>();
+
+            layout.preferredHeight = 32f;
+
+            Text icon = CreateText(
+                "Icon",
+                buttonObject.transform,
+                symbol,
+                20,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter
+            );
+
+            layout.preferredWidth = Mathf.Ceil(icon.preferredWidth) + 12f;
+            layout.minWidth = layout.preferredWidth;
+
+            RectTransform iconRect =
+                icon.GetComponent<RectTransform>();
+
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+
+            return button;
+        }
+		public GameObject CreateBranchInformingUI(int oldVersion, int newVersion)
+		{
+			// Create the Canvas GameObject
+			GameObject canvasObject = new GameObject("UI_Canvas_Texture_Screenshot");
+
+			// Add Canvas
+			Canvas canvas = canvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 10;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			canvasObject.AddComponent<GraphicRaycaster>();
+
+			SimplePanel infoPanel =
+				canvasObject.AddComponent<SimplePanel>();
+
+			// Initialize it with your project data
+			infoPanel.Initialize("BranchingInfoPanel", $"Saving current status of project version {oldVersion}.\nFurther edits will be saved as new version {newVersion}.", new Vector2(0.95f,0.05f), 600f);
+
+			return canvasObject;
+		}
         private Text CreateText(
             string objectName,
             Transform parent,

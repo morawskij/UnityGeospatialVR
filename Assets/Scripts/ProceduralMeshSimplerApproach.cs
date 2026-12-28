@@ -22,6 +22,7 @@ namespace ProceduralMeshes {
 
 		public string projectName = "Antarctica";
 		public int projectVersion;
+		public int projectNumberOfVersions;
 		public float VE;
 
         public float speedFactor;
@@ -188,16 +189,16 @@ namespace ProceduralMeshes {
 		#if UNITY_EDITOR
 		private void OnEditorQuitting()
 		{
-			SaveProjectMetadata(1);
+			SaveProjectMetadata(projectVersion);
 		}
 		#endif
 
 		private void OnApplicationQuit()
 		{
-			SaveProjectMetadata(1);
+			SaveProjectMetadata(projectVersion);
 		}
 
-		private void SaveProjectMetadata(int versionNumber)
+		public void SaveProjectMetadata(int versionNumber)
 		{
 			string path = Path.Combine(
                         "Projects",
@@ -310,10 +311,11 @@ namespace ProceduralMeshes {
 			}			
 		}
 
-		public void LoadProjectMetadata(int versionNumber)
+		public void LoadProjectMetadata(int versionNumber, int numberOfVersions)
 		{
 			Destroy(welcomePanelUI);
 			projectVersion = versionNumber;
+			projectNumberOfVersions = numberOfVersions;
 			elevationInfo.LoadMetadata(Path.Combine("Projects", projectName,"dem_metadata.json"));
 			texturesInfo.LoadMetadataFolder(projectName);
 			DEMwidth = elevationInfo.width;
@@ -841,7 +843,7 @@ namespace ProceduralMeshes {
 				canvasObject.AddComponent<VerticalExaggerationUI>();
 
 			// Initialize it with your project data
-			settingsUI.Initialize(VE, speedFactor, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel);
+			settingsUI.Initialize(VE, speedFactor, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel, projectVersion, projectNumberOfVersions, this);
 
 			return canvasObject;
 		}
