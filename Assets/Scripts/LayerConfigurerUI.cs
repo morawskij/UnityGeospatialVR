@@ -1560,9 +1560,6 @@ namespace ProceduralMeshes {
         private void SetVisibleDisplayMode(int selectedIndex)
         {
 
-
-            Debug.Log("Launched");
-
             if (displayModePanels == null ||
                 selectedIndex < 0 ||
                 selectedIndex >= displayModePanels.Length)
@@ -1579,7 +1576,6 @@ namespace ProceduralMeshes {
 
             if (textureDisplayModes[textureIndex] == 1 || oldIndex == 1)
             {
-                Debug.Log("Check started");
                 CheckForTransparencyInPseudocolor();
             }
 

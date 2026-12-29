@@ -22,7 +22,7 @@ namespace ProceduralMeshes {
         public bool VEChanged = false;
         public bool SpeedChanged = true;
         public bool MaxZoomLevelChanged = false;
-        public int projectVersion;
+        public string versionName = "Unnamed";
         public int projectNumberOfVersions;
         public Color panelColour = new Color(0.15f, 0.15f, 0.15f, 0.7f);
         public Color headerColour = new Color(0.28f, 0.28f, 0.28f, 1f);
@@ -35,11 +35,8 @@ namespace ProceduralMeshes {
         private InputField maxZoomLevelInput;
         private Button increaseMaxZoomButton;
         private Button decreaseMaxZoomButton;
-        private Text currentVersionText;
-        private GameObject branchingInfoUI;
-        private int remainingBranchingInfoLifetime;
-
-        public void Initialize (float VE, float speedFactor, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel, int projectVersion, int projectNumberOfVersions, ProceduralMeshSimplerApproach owner)
+        public Text currentVersionText;
+        public void Initialize (float VE, float speedFactor, bool withRespectToZero, float maxVE, int maxZoomLevel, int maximumDescentLevel, string versionName, int projectNumberOfVersions, ProceduralMeshSimplerApproach owner)
         {
             this.VE = VE;
             this.speedFactor = speedFactor;
@@ -47,22 +44,10 @@ namespace ProceduralMeshes {
             this.maxVE = maxVE;
             this.maxZoomLevel = maxZoomLevel;
             this.maximumDescentLevel = maximumDescentLevel-1;
-            this.projectVersion = projectVersion;
+            this.versionName = versionName;
             this.projectNumberOfVersions = projectNumberOfVersions;
             this.owner = owner;
             GenerateUI();
-        }
-
-        public void Update()
-        {
-            if (branchingInfoUI != null)
-            {
-                remainingBranchingInfoLifetime--;
-                if (remainingBranchingInfoLifetime <= 0)
-                {
-                    Destroy(branchingInfoUI);
-                }
-            }
         }
 
         public bool ReportVEChanged()
@@ -169,7 +154,7 @@ namespace ProceduralMeshes {
 
             RectTransform parentRect = (RectTransform)panel.transform.parent;
             float availableWidth = parentRect.rect.width - 24f;
-            float contentWidth = LayoutUtility.GetPreferredWidth(panelRect);
+            float contentWidth = Math.Min(LayoutUtility.GetPreferredWidth(panelRect),600f);
 
             panelRect.SetSizeWithCurrentAnchors(
                 RectTransform.Axis.Horizontal,
@@ -367,21 +352,16 @@ namespace ProceduralMeshes {
             Slider CameraSpeedFactorSlider = CreateSliderAndInputField(settingsPanel.transform, -1f, 1f, Mathf.Log10(speedFactor), false);            
             CreateMaxZoomLevelControlArea(settingsPanel.transform);
 
-            currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"Current project version: {projectVersion}", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+            currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"Current version: {versionName}", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
             Button versionBranchingButton = CreateIconButton(settingsPanel.transform, "Branch out to new version"); 
             versionBranchingButton.onClick.AddListener(BranchOutToNewVersion);
         }
 
         private void BranchOutToNewVersion()
         {
-            owner.SaveProjectMetadata(owner.projectVersion);
-            projectNumberOfVersions++;
-            branchingInfoUI = CreateBranchInformingUI(projectVersion, projectNumberOfVersions);
-            remainingBranchingInfoLifetime = 700;
-            owner.projectNumberOfVersions++;
-            owner.projectVersion = projectNumberOfVersions;
-            projectVersion = projectNumberOfVersions;
-            currentVersionText.text = $"Current project version: {projectVersion}";     
+            owner.SaveProjectMetadata();
+            owner.versionPath = null;        
+            owner.CreateNameVersionUI(true);
         }
 
         private void CreateMaxZoomLevelControlArea(Transform parent)
@@ -1063,37 +1043,7 @@ namespace ProceduralMeshes {
 
             return button;
         }
-		public GameObject CreateBranchInformingUI(int oldVersion, int newVersion)
-		{
-			// Create the Canvas GameObject
-			GameObject canvasObject = new GameObject("UI_Canvas_Texture_Screenshot");
 
-			// Add Canvas
-			Canvas canvas = canvasObject.AddComponent<Canvas>();
-
-			// Configure Canvas
-			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-			canvas.sortingOrder = 10;
-
-			// Add CanvasScaler
-			CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
-
-			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-			scaler.referenceResolution = new Vector2(1920, 1080);
-			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-			scaler.matchWidthOrHeight = 0.5f;
-
-			// Add GraphicRaycaster
-			canvasObject.AddComponent<GraphicRaycaster>();
-
-			SimplePanel infoPanel =
-				canvasObject.AddComponent<SimplePanel>();
-
-			// Initialize it with your project data
-			infoPanel.Initialize("BranchingInfoPanel", $"Saving current status of project version {oldVersion}.\nFurther edits will be saved as new version {newVersion}.", new Vector2(0.95f,0.05f), 600f);
-
-			return canvasObject;
-		}
         private Text CreateText(
             string objectName,
             Transform parent,

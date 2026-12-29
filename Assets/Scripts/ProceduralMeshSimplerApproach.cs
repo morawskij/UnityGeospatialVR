@@ -21,8 +21,9 @@ namespace ProceduralMeshes {
 		public List<int4> tileRanges;
 
 		public string projectName = "Antarctica";
-		public int projectVersion;
 		public int projectNumberOfVersions;
+		public string versionName = "Unnamed";
+		public string versionPath = null;
 		public float VE;
 
         public float speedFactor;
@@ -102,6 +103,7 @@ namespace ProceduralMeshes {
 		List<string> toBeRemoved = default;
 		bool texturesMoreDetailedThanTopography;
 		Dictionary<TileID,GameObject> tileObjects = new Dictionary<TileID,GameObject>();
+		public GameObject nameVersionUICanvasObject;
 
 		public List<Texture2D> iconTextures;
 
@@ -189,23 +191,30 @@ namespace ProceduralMeshes {
 		#if UNITY_EDITOR
 		private void OnEditorQuitting()
 		{
-			SaveProjectMetadata(projectVersion);
+			SaveProjectMetadata();
 		}
 		#endif
 
 		private void OnApplicationQuit()
 		{
-			SaveProjectMetadata(projectVersion);
+			SaveProjectMetadata();
 		}
 
-		public void SaveProjectMetadata(int versionNumber)
+		public void SaveProjectMetadata()
 		{
-			string path = Path.Combine(
-                        "Projects",
-                        projectName,
-                        $"project_metadata_{versionNumber}.json"
-                    );
-
+			if (versionPath == null)
+			{
+				int versionInternalNumber = 1;
+				while (File.Exists(Path.Combine("Projects", projectName, $"project_metadata_{versionInternalNumber:D3}.json"))){
+					versionInternalNumber++;
+				}
+				versionPath = Path.Combine(
+							"Projects",
+							projectName,
+							$"project_metadata_{versionInternalNumber:D3}.json"
+						);				
+			}
+			
 			var textureNamesJson = new JArray();
 			var textureOrderJson = new JArray();
 			var textureOpacitiesJson = new JArray();
@@ -264,6 +273,7 @@ namespace ProceduralMeshes {
 
 			var fileJson = new JObject
 			{
+				["versionName"] = versionName,
 				["cameraPosition"] = new JArray(
 					cameraPosition.x,
 					cameraPosition.y,
@@ -303,19 +313,19 @@ namespace ProceduralMeshes {
 
 			try
 			{
-				File.WriteAllText(path, fileJson.ToString());
+				File.WriteAllText(versionPath, fileJson.ToString());
 			}
 			catch (Exception exception)
 			{
-				Debug.LogError($"Could not save project to '{path}': {exception}");
+				Debug.LogError($"Could not save project to '{versionPath}': {exception}");
 			}			
 		}
 
-		public void LoadProjectMetadata(int versionNumber, int numberOfVersions)
+		public void LoadProjectMetadata(string path, int numberOfVersions)
 		{
 			Destroy(welcomePanelUI);
-			projectVersion = versionNumber;
 			projectNumberOfVersions = numberOfVersions;
+			versionPath = path;
 			elevationInfo.LoadMetadata(Path.Combine("Projects", projectName,"dem_metadata.json"));
 			texturesInfo.LoadMetadataFolder(projectName);
 			DEMwidth = elevationInfo.width;
@@ -339,11 +349,11 @@ namespace ProceduralMeshes {
 				}
 			}
 
-			string path = Path.Combine(
+			/*string path = Path.Combine(
                         "Projects",
                         projectName,
                         $"project_metadata_{versionNumber}.json"
-                    );			
+                    );*/			
 
 			bool fileReadFailure = false;
 			JObject fileJson = default;
@@ -816,6 +826,36 @@ namespace ProceduralMeshes {
 			return canvasObject;
 		}
 
+		public void CreateNameVersionUI(bool branching)
+		{
+			// Create the Canvas GameObject
+			nameVersionUICanvasObject = new GameObject("UI_Canvas_Name_Version");
+
+			// Add Canvas
+			Canvas canvas = nameVersionUICanvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 15;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = nameVersionUICanvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			nameVersionUICanvasObject.AddComponent<GraphicRaycaster>();
+
+			NameVersionUI versionNameUI =
+				nameVersionUICanvasObject.AddComponent<NameVersionUI>();
+
+			// Initialize it with your project data
+			versionNameUI.Initialize(versionName, branching, settingsUiController, this);
+		}
+
 		public GameObject CreateSettingsUI()
 		{
 			// Create the Canvas GameObject
@@ -843,7 +883,7 @@ namespace ProceduralMeshes {
 				canvasObject.AddComponent<VerticalExaggerationUI>();
 
 			// Initialize it with your project data
-			settingsUI.Initialize(VE, speedFactor, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel, projectVersion, projectNumberOfVersions, this);
+			settingsUI.Initialize(VE, speedFactor, withRespectToZero, maxVE, maxZoomLevel, maximumDescentLevel, versionName, projectNumberOfVersions, this);
 
 			return canvasObject;
 		}

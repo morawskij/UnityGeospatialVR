@@ -25,7 +25,6 @@ namespace ProceduralMeshes {
         private float rotateX;
         private float pitch;
         private float yaw;
-        private bool movementSpeedCorrected = false;
         private UnityEngine.UI.Image screenshotFlash;
         private Coroutine screenshotFlashRoutine;
         private GameObject screenshotInfoUI;
