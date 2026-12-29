@@ -50,6 +50,7 @@ namespace ProceduralMeshes {
 		public Texture2D resizeCursor90;
 		public Texture2D grabCursor;
 		public Texture2D dragCursor;
+		public Texture2D binIcon;
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
 		public List<bool> coverageMatrix;
@@ -825,7 +826,35 @@ namespace ProceduralMeshes {
 
 			return canvasObject;
 		}
+		public void CreateVersionManagerUI()
+		{
+			// Create the Canvas GameObject
+			GameObject versionManagerUICanvasObject = new GameObject("UI_Canvas_Version_manager");
 
+			// Add Canvas
+			Canvas canvas = versionManagerUICanvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 15;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = versionManagerUICanvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			versionManagerUICanvasObject.AddComponent<GraphicRaycaster>();
+
+			VersionManagerUI versionManagerUI =
+				versionManagerUICanvasObject.AddComponent<VersionManagerUI>();
+
+			// Initialize it with your project data
+			versionManagerUI.Initialize(versionPath, binIcon);
+		}
 		public void CreateNameVersionUI(bool branching)
 		{
 			// Create the Canvas GameObject

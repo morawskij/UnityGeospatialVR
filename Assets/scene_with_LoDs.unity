@@ -745,6 +745,7 @@ MonoBehaviour:
   projectName: Chuntiva
   projectNumberOfVersions: 0
   versionName: 
+  versionPath: 
   VE: 1
   speedFactor: 1
   verticalShift: 0
@@ -758,6 +759,7 @@ MonoBehaviour:
   resizeCursor90: {fileID: 2800000, guid: 36d0d7672e268f8219e46ec6beb15020, type: 3}
   grabCursor: {fileID: 2800000, guid: 41c1b883111dfca89a746316a86d61f6, type: 3}
   dragCursor: {fileID: 2800000, guid: 0cc0d1f0b631eabf8ba04782afb2f01f, type: 3}
+  binIcon: {fileID: 2800000, guid: 70cfa515f5ccc74a99e712a81a326470, type: 3}
   coverageMatrix: 
   levelRanges: []
   oldTileRanges: []
@@ -773,6 +775,7 @@ MonoBehaviour:
   - Blue-White-Red
   texturePseudocolorContinuous: 
   texturePseudocolorIndexes: 
+  nameVersionUICanvasObject: {fileID: 0}
   iconTextures:
   - {fileID: 2800000, guid: 4dab7288ceac822fbaa7855beb091a2b, type: 3}
   - {fileID: 2800000, guid: 54004c0b1c4d3b826bafeab35e69bc45, type: 3}

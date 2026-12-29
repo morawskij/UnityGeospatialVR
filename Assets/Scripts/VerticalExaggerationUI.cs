@@ -353,8 +353,15 @@ namespace ProceduralMeshes {
             CreateMaxZoomLevelControlArea(settingsPanel.transform);
 
             currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"Current version: {versionName}", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
-            Button versionBranchingButton = CreateIconButton(settingsPanel.transform, "Branch out to new version"); 
+            Button versionBranchingButton = CreateIconButton(settingsPanel.transform, "Branch out to new version", new Color(0.1f, 0.1f, 0.8f, 1f)); 
             versionBranchingButton.onClick.AddListener(BranchOutToNewVersion);
+            Button versionManagingButton = CreateIconButton(settingsPanel.transform, "Open version manager", new Color(0.38f, 0.04f, 0.51f, 1f)); 
+            versionManagingButton.onClick.AddListener(OpenVersionManager);
+        }
+
+        private void OpenVersionManager()
+        {
+            owner.CreateVersionManagerUI();
         }
 
         private void BranchOutToNewVersion()
@@ -991,7 +998,8 @@ namespace ProceduralMeshes {
 
         private Button CreateIconButton(
             Transform parent,
-            string symbol)
+            string symbol,
+            Color backgroundColor)
         {
             GameObject buttonObject = CreateUIObject(
                 symbol,
@@ -999,7 +1007,7 @@ namespace ProceduralMeshes {
             );
 
             Image buttonBackground = buttonObject.AddComponent<Image>();
-            buttonBackground.color = new Color(0.1f, 0.1f, 0.8f, 1f);
+            buttonBackground.color = backgroundColor;
 
             Outline border = buttonObject.AddComponent<Outline>();
             border.effectColor = new Color(0f, 0f, 0f, 0.9f);
