@@ -468,6 +468,8 @@ namespace ProceduralMeshes {
             TMP_Text label = nameLabels[i][labelIndex];
 
             string oldName = label.text;
+            if (oldName == newName)
+                return;
             label.text = newName;
 
             LayoutElement nameLayout = label.GetComponent<LayoutElement>();
@@ -493,14 +495,18 @@ namespace ProceduralMeshes {
                 if (!Directory.Exists(newPath))
                 {
                     Directory.Move(oldPath, newPath);
+                    projectNames[i] = newName;
+                    if (currentProject == oldName)
+                    {
+                        owner.projectName = newName;
+                        owner.versionPath = Path.Combine("Projects",newName,Path.GetFileName(versionPaths[i][j]));
+                        currentProject = newName;
+                    }
                 }
-
-                projectNames[i] = newName;
-                if (currentProject == oldName)
+                else
                 {
-                    owner.projectName = newName;
-                    owner.versionPath = Path.Combine("Projects",newName,Path.GetFileName(versionPaths[i][j]));
-                    currentProject = newName;
+                    owner.CreateWarningPanelUI($"A project with a name {newName} already exists, impossible to create a project with the same name.", false);
+                    label.text = oldName;
                 }
             }
             else

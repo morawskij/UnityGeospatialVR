@@ -760,6 +760,8 @@ MonoBehaviour:
   grabCursor: {fileID: 2800000, guid: 41c1b883111dfca89a746316a86d61f6, type: 3}
   dragCursor: {fileID: 2800000, guid: 0cc0d1f0b631eabf8ba04782afb2f01f, type: 3}
   binIcon: {fileID: 2800000, guid: 70cfa515f5ccc74a99e712a81a326470, type: 3}
+  confirmChoiceTexture: {fileID: 2800000, guid: af85528b0819982be85a14113ecc0bed, type: 3}
+  denyChoiceTexture: {fileID: 2800000, guid: 1121229fcea10d7e28d7c2564c8e00fd, type: 3}
   coverageMatrix: 
   levelRanges: []
   oldTileRanges: []
@@ -776,6 +778,7 @@ MonoBehaviour:
   texturePseudocolorContinuous: 
   texturePseudocolorIndexes: 
   nameVersionUICanvasObject: {fileID: 0}
+  warningMessageUICanvasObject: {fileID: 0}
   iconTextures:
   - {fileID: 2800000, guid: 4dab7288ceac822fbaa7855beb091a2b, type: 3}
   - {fileID: 2800000, guid: 54004c0b1c4d3b826bafeab35e69bc45, type: 3}
@@ -784,6 +787,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: aee66b3b2ae25a0d7942e69575fbc914, type: 3}
   - {fileID: 2800000, guid: b6e9070c7b33b8cbb9a2ec6ea6c62414, type: 3}
   - {fileID: 2800000, guid: d208bb126120108db80db8f22c7328fc, type: 3}
+  warningMessageOutcome: 0
 --- !u!1 &1302986972
 GameObject:
   m_ObjectHideFlags: 0

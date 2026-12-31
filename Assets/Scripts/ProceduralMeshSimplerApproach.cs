@@ -51,6 +51,8 @@ namespace ProceduralMeshes {
 		public Texture2D grabCursor;
 		public Texture2D dragCursor;
 		public Texture2D binIcon;
+		public Texture2D confirmChoiceTexture;
+		public Texture2D denyChoiceTexture;
 		int oldDeepestLevel = 0;
 		int oldNumberOfLevels = 1;
 		public List<bool> coverageMatrix;
@@ -105,8 +107,9 @@ namespace ProceduralMeshes {
 		bool texturesMoreDetailedThanTopography;
 		Dictionary<TileID,GameObject> tileObjects = new Dictionary<TileID,GameObject>();
 		public GameObject nameVersionUICanvasObject;
-
+		public GameObject warningMessageUICanvasObject;
 		public List<Texture2D> iconTextures;
+		public bool warningMessageOutcome;
 
 		void Start()
 		{
@@ -862,6 +865,37 @@ namespace ProceduralMeshes {
 			// Initialize it with your project data
 			versionManagerUI.Initialize(versionPath, binIcon, verticalExaggerationUI, this);
 		}
+
+		public void CreateWarningPanelUI(string warningMessage, bool possibleToMoveOn)
+		{
+			// Create the Canvas GameObject
+			warningMessageUICanvasObject = new GameObject("UI_Canvas_Warning_Message");
+
+			// Add Canvas
+			Canvas canvas = warningMessageUICanvasObject.AddComponent<Canvas>();
+
+			// Configure Canvas
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = 20;
+
+			// Add CanvasScaler
+			CanvasScaler scaler = warningMessageUICanvasObject.AddComponent<CanvasScaler>();
+
+			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+			scaler.referenceResolution = new Vector2(1920, 1080);
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+			scaler.matchWidthOrHeight = 0.5f;
+
+			// Add GraphicRaycaster
+			warningMessageUICanvasObject.AddComponent<GraphicRaycaster>();
+
+			WarningPanelUI warningMessageUI =
+				warningMessageUICanvasObject.AddComponent<WarningPanelUI>();
+
+			// Initialize it with your project data
+			warningMessageUI.Initialize(warningMessage, possibleToMoveOn, this, confirmChoiceTexture, denyChoiceTexture);
+		}
+
 		public void CreateNameVersionUI(bool branching)
 		{
 			// Create the Canvas GameObject

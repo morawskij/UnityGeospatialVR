@@ -18,13 +18,13 @@ namespace ProceduralMeshes {
         public Color panelColour = new Color(0.85f, 0.85f, 0.85f, 0.85f);
         public Color headerColour = new Color(0.75f, 0.75f, 0.75f, 1f);
         public Color textColour = Color.black;        
+        public int titleHeight = 60; 
         public ProceduralMeshSimplerApproach owner;
         public GameObject verticalExaggerationUI;
         private InputField Nameinput;
         private Button launchButton;
         private GameObject inputObject;
-        private RectTransform panelRect;
-        public int titleHeight = 60;  
+        private RectTransform panelRect; 
         public bool branching;      
         public void Initialize(string oldVersionName, bool branching, GameObject verticalExaggerationUI, ProceduralMeshSimplerApproach owner)
         {
