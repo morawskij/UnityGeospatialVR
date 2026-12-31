@@ -525,7 +525,10 @@ namespace ProceduralMeshes {
 
 			if (fileReadFailure ||	fileJson?["textureDisplayModes"] is not JArray textureDisplayModesArray)
 			{
-				textureDisplayModes.AddRange(Enumerable.Repeat(0, numberOfTextures));
+				for (int i = 0; i < numberOfTextures; i++)
+				{
+					textureDisplayModes.Add(textureNumberOfBands[i] > 2 ? 2 : 0);
+				}	
 			}
 			else
 			{
@@ -855,8 +858,6 @@ namespace ProceduralMeshes {
 
 			VersionManagerUI versionManagerUI =
 				versionManagerUICanvasObject.AddComponent<VersionManagerUI>();
-
-			DefineNewProjectPath();
 
 			// Initialize it with your project data
 			versionManagerUI.Initialize(versionPath, binIcon, verticalExaggerationUI, this);

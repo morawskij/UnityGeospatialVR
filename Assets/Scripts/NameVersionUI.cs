@@ -282,7 +282,7 @@ namespace ProceduralMeshes {
         {
             owner.versionName = Nameinput.text;
             verticalExaggerationUI.GetComponent<VerticalExaggerationUI>().versionName = Nameinput.text;
-            verticalExaggerationUI.GetComponent<VerticalExaggerationUI>().currentVersionText.text = $"Current project version: {Nameinput.text}";   
+            verticalExaggerationUI.GetComponent<VerticalExaggerationUI>().currentVersionText.text = $"{Nameinput.text}";   
             verticalExaggerationUI.GetComponent<VerticalExaggerationUI>().projectNumberOfVersions++;
             owner.projectNumberOfVersions++;
             Destroy(owner.nameVersionUICanvasObject);

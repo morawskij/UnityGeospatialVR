@@ -566,7 +566,7 @@ namespace ProceduralMeshes {
 
         public List<string> GetVersionOptions(int i)
         {
-            List<string> toReturn = new List<string> {"Create new"};
+            List<string> toReturn = new List<string> {$"<b>Create new</b>"};
             toReturn.AddRange(versionNames[i]);
             return toReturn;
         }
@@ -578,7 +578,7 @@ namespace ProceduralMeshes {
             int i = 0;
             foreach (string subdir in subdirectories)
             {
-                projectNames.Add(subdir.Split("/")[1]);
+                projectNames.Add(Path.GetFileName(subdir));
                 versionNames.Add(new List<string>());
                 versionPaths.Add(new List<string>());
                 List<string> versionFiles = new List<string>(Directory.EnumerateFiles(subdir,"project_metadata_*.json"));

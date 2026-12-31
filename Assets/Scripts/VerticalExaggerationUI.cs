@@ -348,8 +348,8 @@ namespace ProceduralMeshes {
             Text SpeedFactortext = CreateText("SpeedFactorLabel", settingsPanel.transform, "Camera speed adjustment", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
             Slider CameraSpeedFactorSlider = CreateSliderAndInputField(settingsPanel.transform, -1f, 1f, Mathf.Log10(speedFactor), false);            
             CreateMaxZoomLevelControlArea(settingsPanel.transform);
-
-            currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"Current version: {versionName}", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+            Text currentVersionAnnouncer = CreateText("CurrentVersionAnnouncingText", settingsPanel.transform, $"Current project version:", 22, FontStyle.Normal, TextAnchor.MiddleLeft);
+            currentVersionText = CreateText("CurrentVersionText", settingsPanel.transform, $"{versionName}", 23, FontStyle.Bold, TextAnchor.MiddleCenter);
             Button versionBranchingButton = CreateIconButton(settingsPanel.transform, "Branch out to new version", new Color(0.1f, 0.1f, 0.8f, 1f)); 
             versionBranchingButton.onClick.AddListener(BranchOutToNewVersion);
             Button versionManagingButton = CreateIconButton(settingsPanel.transform, "Open version manager", new Color(0.38f, 0.04f, 0.51f, 1f)); 
@@ -358,6 +358,8 @@ namespace ProceduralMeshes {
 
         private void OpenVersionManager()
         {
+            owner.DefineNewProjectPath();
+            owner.SaveProjectMetadata();
             owner.CreateVersionManagerUI(this);
         }
 

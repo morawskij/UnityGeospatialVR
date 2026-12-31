@@ -44,7 +44,7 @@ namespace ProceduralMeshes {
         public void Initialize(string currentVersionPath, Texture2D binIcon, VerticalExaggerationUI verticalExaggerationUI, ProceduralMeshSimplerApproach owner)
         {
             this.currentVersionPath = currentVersionPath;
-            this.currentProject = currentVersionPath.Split("/")[1];
+            this.currentProject = Path.GetFileName(Path.GetDirectoryName(currentVersionPath));
             this.binIcon = binIcon;
             this.verticalExaggerationUI = verticalExaggerationUI;
             this.owner = owner;
@@ -499,6 +499,7 @@ namespace ProceduralMeshes {
                 if (currentProject == oldName)
                 {
                     owner.projectName = newName;
+                    owner.versionPath = Path.Combine("Projects",newName,Path.GetFileName(versionPaths[i][j]));
                     currentProject = newName;
                 }
             }
@@ -519,7 +520,7 @@ namespace ProceduralMeshes {
                 {
                     owner.versionName = newName;
                     verticalExaggerationUI.versionName = newName;
-                    verticalExaggerationUI.currentVersionText.text = $"Current project version: {newName}";  
+                    verticalExaggerationUI.currentVersionText.text = $"{newName}";  
                 }
             }
         }
@@ -606,7 +607,7 @@ namespace ProceduralMeshes {
             int i = 0;
             foreach (string subdir in subdirectories)
             {
-                projectNames.Add(subdir.Split("/")[1]);
+                projectNames.Add(Path.GetFileName(subdir));
                 versionNames.Add(new List<string>());
                 versionPaths.Add(new List<string>());
                 List<string> versionFiles = new List<string>(Directory.EnumerateFiles(subdir,"project_metadata_*.json"));
