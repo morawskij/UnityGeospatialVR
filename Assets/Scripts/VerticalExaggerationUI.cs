@@ -358,7 +358,7 @@ namespace ProceduralMeshes {
 
         private void OpenVersionManager()
         {
-            owner.CreateVersionManagerUI();
+            owner.CreateVersionManagerUI(this);
         }
 
         private void BranchOutToNewVersion()
@@ -880,6 +880,12 @@ namespace ProceduralMeshes {
             placeholderRect.offsetMax = new Vector2(-3f, -1f);
 
             input.placeholder = placeholder;
+
+            input.customCaretColor = true;
+            input.caretColor = Color.white;
+            input.caretWidth = 2;
+            input.caretBlinkRate = 0.55f;
+            input.selectionColor = new Color(0.2f, 0.55f, 0.9f, 0.5f);
 
             return input;
         }

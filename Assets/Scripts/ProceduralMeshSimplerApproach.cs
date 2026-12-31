@@ -830,7 +830,7 @@ namespace ProceduralMeshes {
 
 			return canvasObject;
 		}
-		public void CreateVersionManagerUI()
+		public void CreateVersionManagerUI(VerticalExaggerationUI verticalExaggerationUI)
 		{
 			// Create the Canvas GameObject
 			GameObject versionManagerUICanvasObject = new GameObject("UI_Canvas_Version_manager");
@@ -859,7 +859,7 @@ namespace ProceduralMeshes {
 			DefineNewProjectPath();
 
 			// Initialize it with your project data
-			versionManagerUI.Initialize(versionPath, binIcon);
+			versionManagerUI.Initialize(versionPath, binIcon, verticalExaggerationUI, this);
 		}
 		public void CreateNameVersionUI(bool branching)
 		{

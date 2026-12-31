@@ -459,6 +459,12 @@ namespace ProceduralMeshes {
 
             input.placeholder = placeholder;
 
+            input.customCaretColor = true;
+            input.caretColor = Color.white;
+            input.caretWidth = 2;
+            input.caretBlinkRate = 0.55f;
+            input.selectionColor = new Color(0.2f, 0.55f, 0.9f, 0.5f);
+
             return input;
         }
 

@@ -26,6 +26,8 @@ namespace ProceduralMeshes {
         List<int> numberOfVersions = new List<int>();
         List<List<string>> versionNames = new List<List<string>>();
         List<List<string>> versionPaths = new List<List<string>>();
+        public VerticalExaggerationUI verticalExaggerationUI;
+        public ProceduralMeshSimplerApproach owner;
         private readonly List<bool> expandedProjects = new List<bool>();
         private readonly List<Transform> versionContainers = new List<Transform>();
         private readonly List<Text> expandArrowLabels = new List<Text>();
@@ -33,11 +35,19 @@ namespace ProceduralMeshes {
         private int titleHeight = 60;   
         public Texture2D binIcon; 
         private TooltipUI tooltip;
-        public void Initialize(string currentVersionPath, Texture2D binIcon)
+
+        private List<List<TMP_Text>> nameLabels = new List<List<TMP_Text>>();
+        private List<List<InputField>> renameInputs = new List<List<InputField>>();
+        private List<List<GameObject>> renameEditObjects = new List<List<GameObject>>();
+        private readonly List<List<RectTransform>> renameRightBoundaries = new List<List<RectTransform>>();
+
+        public void Initialize(string currentVersionPath, Texture2D binIcon, VerticalExaggerationUI verticalExaggerationUI, ProceduralMeshSimplerApproach owner)
         {
             this.currentVersionPath = currentVersionPath;
             this.currentProject = currentVersionPath.Split("/")[1];
             this.binIcon = binIcon;
+            this.verticalExaggerationUI = verticalExaggerationUI;
+            this.owner = owner;
             GetProjectNamesAndVersions();
             GenerateUI();
         }
@@ -258,6 +268,10 @@ namespace ProceduralMeshes {
             bool isExpanded = projectNames[i] == currentProject;
             expandedProjects.Add(isExpanded);
 
+            nameLabels.Add(new List<TMP_Text>());
+            renameInputs.Add(new List<InputField>());
+            renameEditObjects.Add(new List<GameObject>());
+            renameRightBoundaries.Add(new List<RectTransform>());
             CreateManagerRow(subgroup.transform, projectNames[i], true, i, 0);
 
             GameObject versionContainer = CreateUIObject(
@@ -337,6 +351,8 @@ namespace ProceduralMeshes {
                 Mathf.Infinity
             ).x;
 
+            nameLabels[i].Add(nameText);
+
             LayoutElement nameLayout =
                 nameText.gameObject.AddComponent<LayoutElement>();
 
@@ -348,7 +364,6 @@ namespace ProceduralMeshes {
             {
                 AddTooltip(nameText.gameObject, name);
             }
-
 
             GameObject spacer = CreateUIObject("FlexibleSpacer", row.transform);
             LayoutElement spacerLayout = spacer.AddComponent<LayoutElement>();
@@ -364,6 +379,148 @@ namespace ProceduralMeshes {
                 antiIndentLayout.minWidth = 8f;
                 antiIndentLayout.preferredWidth = 8f;
                 antiIndentLayout.flexibleWidth = 0f;
+            }
+
+            CreateVersionNameEditor(
+                nameText,
+                row.GetComponent<RectTransform>(),
+                renameButton.GetComponent<RectTransform>(),
+                isProject,
+                i,
+                j
+            );
+        }
+
+        private void CreateVersionNameEditor(
+            TMP_Text label,
+            RectTransform rowRect,
+            RectTransform rightBoundary,
+            bool isProject,
+            int i,
+            int j)
+        {
+
+            GameObject editObject = CreateUIObject(
+                "VersionNameInput",
+                rowRect
+            );
+
+            LayoutElement editLayout = editObject.AddComponent<LayoutElement>();
+            editLayout.ignoreLayout = true;
+
+            RectTransform editRect = editObject.GetComponent<RectTransform>();
+            editRect.anchorMin = Vector2.zero;
+            editRect.anchorMax = Vector2.one;
+            editRect.offsetMin = Vector2.zero;
+            editRect.offsetMax = Vector2.zero;
+
+            Image background = editObject.AddComponent<Image>();
+            background.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+
+            InputField input = editObject.AddComponent<InputField>();
+            input.targetGraphic = background;
+            input.contentType = InputField.ContentType.Standard;
+            input.lineType = InputField.LineType.SingleLine;
+
+            input.customCaretColor = true;
+            input.caretColor = Color.white;
+            input.caretWidth = 2;
+            input.caretBlinkRate = 0.55f;
+            input.selectionColor = new Color(0.2f, 0.55f, 0.9f, 0.5f);
+
+            renameInputs[i].Add(input);
+
+            Text inputText = CreateText(
+                "Text",
+                editObject.transform,
+                "",
+                22,
+                FontStyle.Normal,
+                TextAnchor.MiddleLeft,
+                Color.white
+            );
+
+            RectTransform inputTextRect = inputText.GetComponent<RectTransform>();
+            inputTextRect.anchorMin = Vector2.zero;
+            inputTextRect.anchorMax = Vector2.one;
+            inputTextRect.offsetMin = new Vector2(4f, 0f);
+            inputTextRect.offsetMax = new Vector2(-4f, 0f);
+
+            input.textComponent = inputText;
+            editObject.SetActive(false);
+
+            renameEditObjects[i].Add(editObject);
+            renameRightBoundaries[i].Add(rightBoundary);
+
+            label.gameObject
+                .AddComponent<LayerNameDoubleClickHandler>()
+                .Initialize(this, isProject, i , j, label, editObject, input);
+
+            input.onEndEdit.AddListener(value =>
+            {
+                Rename(value, isProject, i, j);
+            });
+        }
+
+        private void Rename(string newName, bool isProject, int i, int j)
+        {
+            int labelIndex = isProject ? 0 : j + 1;
+            TMP_Text label = nameLabels[i][labelIndex];
+
+            string oldName = label.text;
+            label.text = newName;
+
+            LayoutElement nameLayout = label.GetComponent<LayoutElement>();
+            float naturalWidth = label.GetPreferredValues(
+                newName,
+                Mathf.Infinity,
+                Mathf.Infinity
+            ).x;
+            nameLayout.preferredWidth = Mathf.Min(naturalWidth, 600f);
+
+            label.enabled = true;
+            renameEditObjects[i][labelIndex].SetActive(false);
+
+            LayoutRebuilder.MarkLayoutForRebuild(
+                label.transform.parent as RectTransform
+            );
+            if (isProject)
+            {
+
+                string oldPath = Path.Combine("Projects",currentProject);
+                string newPath = Path.Combine("Projects",newName);
+
+                if (!Directory.Exists(newPath))
+                {
+                    Directory.Move(oldPath, newPath);
+                }
+
+                projectNames[i] = newName;
+                if (currentProject == oldName)
+                {
+                    owner.projectName = newName;
+                    currentProject = newName;
+                }
+            }
+            else
+            {
+                string jsonString = File.ReadAllText(versionPaths[i][j]);
+
+                JObject jsonObj = JObject.Parse(jsonString);
+
+                jsonObj["versionName"] = newName;
+
+                string updatedJson = jsonObj.ToString(Formatting.Indented);
+                File.WriteAllText(versionPaths[i][j], updatedJson);
+
+                versionNames[i][j] = newName;
+
+                if (versionPaths[i][j] == currentVersionPath)
+                {
+                    owner.versionName = newName;
+                    verticalExaggerationUI.versionName = newName;
+                    verticalExaggerationUI.currentVersionText.text = $"Current project version: {newName}";  
+                }
             }
         }
 
@@ -406,8 +563,35 @@ namespace ProceduralMeshes {
 
         public void ActivateRename(bool isProject, int i, int j)
         {
-            Debug.Log("Rename activated");
-            return;
+            int jIndex = isProject ? 0 : j + 1;
+            TMP_Text label = nameLabels[i][jIndex];
+            RectTransform rowRect = label.transform.parent.GetComponent<RectTransform>();
+            RectTransform labelRect = label.rectTransform;
+            RectTransform editRect = renameEditObjects[i][jIndex].GetComponent<RectTransform>();
+            RectTransform rightRect = renameRightBoundaries[i][jIndex];
+
+            Canvas.ForceUpdateCanvases();
+
+            Vector3[] corners = new Vector3[4];
+            labelRect.GetWorldCorners(corners);
+            float left = rowRect.InverseTransformPoint(corners[0]).x;
+
+            rightRect.GetWorldCorners(corners);
+            float right = rowRect.InverseTransformPoint(corners[0]).x;
+
+            float width = Mathf.Min(Mathf.Max(0f, right - left), 600f);
+
+            editRect.anchorMin = new Vector2(0.5f, 0.5f);
+            editRect.anchorMax = new Vector2(0.5f, 0.5f);
+            editRect.pivot = new Vector2(0.5f, 0.5f);
+            editRect.sizeDelta = new Vector2(width, rowRect.rect.height);
+            editRect.anchoredPosition = new Vector2(left + width * 0.5f, 0f);
+
+            label.enabled = false;
+            renameEditObjects[i][jIndex].SetActive(true);
+            renameInputs[i][jIndex].SetTextWithoutNotify(label.text);
+            renameInputs[i][jIndex].Select();
+            renameInputs[i][jIndex].ActivateInputField();
         }
 
         public void ConfirmDeleteRequest(bool isProject, int i, int j)
@@ -858,6 +1042,45 @@ namespace ProceduralMeshes {
                     );
                 }
             }    
+
+        private sealed class LayerNameDoubleClickHandler :
+            MonoBehaviour, IPointerClickHandler
+        {
+            private VersionManagerUI owner;
+            private bool isProject;
+            private int i;
+            private int j;
+            private TMP_Text label;
+            private GameObject editObject;
+            private InputField input;
+
+            public void Initialize(
+                VersionManagerUI owner,
+                bool isProject,
+                int i,
+                int j,
+                TMP_Text label,
+                GameObject editObject,
+                InputField input)
+            {
+                this.owner = owner;
+                this.isProject = isProject;
+                this.i = i;
+                this.j = j;
+                this.label = label;
+                this.editObject = editObject;
+                this.input = input;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (eventData.clickCount < 2 || editObject.activeSelf)
+                    return;
+
+                owner.ActivateRename(isProject, i, j);
+            }
+        }
+
 
         private sealed class PanelHeaderDragHandler :
             MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
