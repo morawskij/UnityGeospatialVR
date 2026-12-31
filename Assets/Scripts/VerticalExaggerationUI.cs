@@ -125,9 +125,6 @@ namespace ProceduralMeshes {
             panelRect.anchorMax = new Vector2(1f, 1f);
             panelRect.pivot = new Vector2(1f, 1f);
 
-            //panelRect.anchoredPosition = new Vector2 (1f,0f);
-            //panelRect.sizeDelta = new Vector2(panelWidth, 0f);
-
             // Main vertical layout.
             VerticalLayoutGroup panelLayout =
                 panel.AddComponent<VerticalLayoutGroup>();

@@ -201,7 +201,7 @@ namespace ProceduralMeshes {
 			SaveProjectMetadata();
 		}
 
-		public void SaveProjectMetadata()
+		public void DefineNewProjectPath()
 		{
 			if (versionPath == null)
 			{
@@ -215,6 +215,10 @@ namespace ProceduralMeshes {
 							$"project_metadata_{versionInternalNumber:D3}.json"
 						);				
 			}
+		}
+
+		public void SaveProjectMetadata()
+		{
 			
 			var textureNamesJson = new JArray();
 			var textureOrderJson = new JArray();
@@ -851,6 +855,8 @@ namespace ProceduralMeshes {
 
 			VersionManagerUI versionManagerUI =
 				versionManagerUICanvasObject.AddComponent<VersionManagerUI>();
+
+			DefineNewProjectPath();
 
 			// Initialize it with your project data
 			versionManagerUI.Initialize(versionPath, binIcon);
