@@ -39,6 +39,7 @@ namespace ProceduralMeshes {
         private List<List<TMP_Text>> nameLabels = new List<List<TMP_Text>>();
         private List<List<InputField>> renameInputs = new List<List<InputField>>();
         private List<List<GameObject>> renameEditObjects = new List<List<GameObject>>();
+        private List<List<GameObject>> managerRowObjects = new List<List<GameObject>>();
         private readonly List<List<RectTransform>> renameRightBoundaries = new List<List<RectTransform>>();
 
         public void Initialize(string currentVersionPath, Texture2D binIcon, VerticalExaggerationUI verticalExaggerationUI, ProceduralMeshSimplerApproach owner)
@@ -271,6 +272,7 @@ namespace ProceduralMeshes {
             nameLabels.Add(new List<TMP_Text>());
             renameInputs.Add(new List<InputField>());
             renameEditObjects.Add(new List<GameObject>());
+            managerRowObjects.Add(new List<GameObject>());
             renameRightBoundaries.Add(new List<RectTransform>());
             CreateManagerRow(subgroup.transform, projectNames[i], true, i, 0);
 
@@ -308,6 +310,8 @@ namespace ProceduralMeshes {
                 "ManagerRow",
                 parent
             );
+
+            managerRowObjects[i].Add(row);
 
             LayoutElement rowLayout =
                 row.AddComponent<LayoutElement>();
@@ -370,7 +374,7 @@ namespace ProceduralMeshes {
             spacerLayout.flexibleWidth = 1f;            
             Button renameButton = CreateIconButton(row.transform,"Rename");
             renameButton.onClick.AddListener(() => {ActivateRename(isProject,i,j);});
-            Button deleteButton = CreateIconButton(row.transform,binIcon);
+            Button deleteButton = CreateIconButton(row.transform,binIcon,isProject ? new Color(0.82f,0.1f,0.1f,1f) : new Color(0.82f,0.49f,0.49f,1f));
             deleteButton.onClick.AddListener(() => {ConfirmDeleteRequest(isProject,i,j);});
             if (isProject)
             {
@@ -468,8 +472,6 @@ namespace ProceduralMeshes {
             TMP_Text label = nameLabels[i][labelIndex];
 
             string oldName = label.text;
-            if (oldName == newName)
-                return;
             label.text = newName;
 
             LayoutElement nameLayout = label.GetComponent<LayoutElement>();
@@ -486,6 +488,10 @@ namespace ProceduralMeshes {
             LayoutRebuilder.MarkLayoutForRebuild(
                 label.transform.parent as RectTransform
             );
+
+            if (oldName == newName)
+                return;
+
             if (isProject)
             {
 
@@ -505,7 +511,7 @@ namespace ProceduralMeshes {
                 }
                 else
                 {
-                    owner.CreateWarningPanelUI($"A project with a name {newName} already exists, impossible to create a project with the same name.", false);
+                    owner.CreateWarningPanelUI($"A project with a name {newName} already exists, impossible to create a project with the same name.", false, null);
                     label.text = oldName;
                 }
             }
@@ -603,8 +609,68 @@ namespace ProceduralMeshes {
 
         public void ConfirmDeleteRequest(bool isProject, int i, int j)
         {
-            Debug.Log("Delete request registered");
-            return;
+            Action<bool> onClose = outcome =>
+                {
+                    if (outcome)
+                        ActualDelete(isProject, i, j);
+                };
+            if (isProject)
+            {
+                if (projectNames[i] == currentProject)
+                {
+                    owner.CreateWarningPanelUI("You are about to delete the current project. If you proceed, the application will shut down. This will also erase the information about all of the project's versions, cached terrain and texture tiles and other metadata. Procceed?", true, onClose);                          
+                }
+                else
+                {
+                    owner.CreateWarningPanelUI($"You are about to delete the project {projectNames[i]}. This will erase the information about all of its versions, cached terrain and texture tiles and other metadata. Procceed?", true, onClose);                            
+                }           
+            }
+            else
+            {
+                if (versionPaths[i][j] == currentVersionPath)
+                {
+                    owner.CreateWarningPanelUI("You are about to delete the current version of the project and shut down the application. Procceed?", true, onClose);                          
+                }
+                else
+                {
+                    owner.CreateWarningPanelUI($"You are about to delete the file {versionPaths[i][j]}. Procceed?", true, onClose);                                
+                }
+             }
+        }
+
+        public void ActualDelete(bool isProject, int i, int j)
+        {
+            if (isProject)
+            {
+                Directory.Delete(Path.Combine("Projects",projectNames[i]), recursive: true);
+                if (projectNames[i] == currentProject)
+                {
+                    owner.saveWhenClosing = false;
+                    #if UNITY_EDITOR
+                        UnityEditor.EditorApplication.isPlaying = false;
+                    #else
+                        Application.Quit();
+                    #endif                    
+                }
+                for (int k = 0; k < managerRowObjects[i].Count; k++)
+                {
+                    Destroy(managerRowObjects[i][k]);                    
+                }
+            }
+            else
+            {
+                File.Delete(versionPaths[i][j]);
+                if (versionPaths[i][j] == currentVersionPath)
+                {
+                    owner.saveWhenClosing = false;
+                    #if UNITY_EDITOR
+                        UnityEditor.EditorApplication.isPlaying = false;
+                    #else
+                        Application.Quit();
+                    #endif                    
+                }
+                Destroy(managerRowObjects[i][j+1]);
+            }
         }
 
         public void GetProjectNamesAndVersions()
@@ -706,7 +772,8 @@ namespace ProceduralMeshes {
 
     private Button CreateIconButton(
         Transform parent,
-        Texture2D iconTexture)
+        Texture2D iconTexture, 
+        Color backgroundColor)
     {
         GameObject buttonObject = CreateUIObject(
             "IconButton",
@@ -714,7 +781,7 @@ namespace ProceduralMeshes {
         );
 
         Image buttonBackground = buttonObject.AddComponent<Image>();
-        buttonBackground.color = new Color(0.5f, 0.5f, 0.5f, 1f);
+        buttonBackground.color = backgroundColor;
 
         Outline border = buttonObject.AddComponent<Outline>();
         border.effectColor = new Color(1f, 1f, 1f, 0.18f);

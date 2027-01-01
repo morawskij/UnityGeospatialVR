@@ -109,7 +109,8 @@ namespace ProceduralMeshes {
 		public GameObject nameVersionUICanvasObject;
 		public GameObject warningMessageUICanvasObject;
 		public List<Texture2D> iconTextures;
-		public bool warningMessageOutcome;
+
+		public bool saveWhenClosing = true;
 
 		void Start()
 		{
@@ -195,13 +196,18 @@ namespace ProceduralMeshes {
 		#if UNITY_EDITOR
 		private void OnEditorQuitting()
 		{
-			SaveProjectMetadata();
+			if (saveWhenClosing){
+				SaveProjectMetadata();
+			}
+
 		}
 		#endif
 
 		private void OnApplicationQuit()
 		{
-			SaveProjectMetadata();
+			if (saveWhenClosing){
+				SaveProjectMetadata();
+			}
 		}
 
 		public void DefineNewProjectPath()
@@ -866,7 +872,7 @@ namespace ProceduralMeshes {
 			versionManagerUI.Initialize(versionPath, binIcon, verticalExaggerationUI, this);
 		}
 
-		public void CreateWarningPanelUI(string warningMessage, bool possibleToMoveOn)
+		public void CreateWarningPanelUI(string warningMessage, bool possibleToMoveOn, Action<bool> onClose)
 		{
 			// Create the Canvas GameObject
 			warningMessageUICanvasObject = new GameObject("UI_Canvas_Warning_Message");
@@ -893,7 +899,7 @@ namespace ProceduralMeshes {
 				warningMessageUICanvasObject.AddComponent<WarningPanelUI>();
 
 			// Initialize it with your project data
-			warningMessageUI.Initialize(warningMessage, possibleToMoveOn, this, confirmChoiceTexture, denyChoiceTexture);
+			warningMessageUI.Initialize(warningMessage, possibleToMoveOn, this, confirmChoiceTexture, denyChoiceTexture, onClose);
 		}
 
 		public void CreateNameVersionUI(bool branching)

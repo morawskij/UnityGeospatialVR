@@ -574,7 +574,7 @@ namespace ProceduralMeshes {
         public void GetProjectNamesAndVersions()
         {
             string[] subdirectories = Directory.GetDirectories("Projects");
-            currentProjectSelection = (int)Mathf.Max(1,subdirectories.Length-1);
+            currentProjectSelection = subdirectories.Length-1;
             int i = 0;
             foreach (string subdir in subdirectories)
             {
