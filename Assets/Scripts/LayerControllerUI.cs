@@ -128,7 +128,7 @@ public class LayerControllerUI : MonoBehaviour
         GenerateUI();
     }
 
-    private bool DetermineTransparencyFlag(int textureIndex)
+    public bool DetermineTransparencyFlag(int textureIndex)
     {
         if (textureDisplayModes[textureIndex] != 1)
         {

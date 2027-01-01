@@ -552,6 +552,8 @@ namespace ProceduralMeshes {
                     {
                         layerConfigurer.OnPseudocolorContinuousChanged(texturePseudocolorContinuous[textureIndex]);   
                     }
+                    owner.pseudocolorVisibilityToggles[textureIndex]=owner.DetermineTransparencyFlag(textureIndex);
+                    owner.DetermineObscurationWithoutPriorKnowledge();
                     owner.textureInfoChanged = true;
                 }
                 catch (Exception exception)
